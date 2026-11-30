@@ -118,13 +118,24 @@ fn write_finding(out: &mut impl Write, finding: &Finding) -> io::Result<()> {
             roles,
             models,
             ..
-        } => format!(
-            "{} on models pricier than {} used {} of the energy. On those models, the same tokens would have made the total {} lower.",
-            capitalized(&listed(&role_nouns(roles), "and")),
-            compared(models),
-            percent(*calls_share_of_base_case),
-            percent(*share_of_base_case)
-        ),
+        } => {
+            let used = format!(
+                "{} on models pricier than {} used {} of the energy.",
+                capitalized(&listed(&role_nouns(roles), "and")),
+                compared(models),
+                percent(*calls_share_of_base_case),
+            );
+            // Without a saving, as when the runs read only cached tokens,
+            // there is no lower total to state.
+            if *share_of_base_case > 0.0 {
+                format!(
+                    "{used} On those models, the same tokens would have made the total {} lower.",
+                    percent(*share_of_base_case)
+                )
+            } else {
+                used
+            }
+        }
     };
     let mut lines = wrapped(&facts, INDENT);
     // Without calls there is nothing to change; the JSON still names the
@@ -209,7 +220,7 @@ mod tests {
             facts: Facts::ModelChoice {
                 calls,
                 calls_share_of_base_case: 0.5,
-                share_of_base_case: 0.2,
+                share_of_base_case: if calls == 0 { 0.0 } else { 0.2 },
                 roles: vec!["subagent".to_owned(), "headless".to_owned()],
                 models: models
                     .iter()
@@ -238,6 +249,20 @@ mod tests {
                 "\nmodel-choice\n  Subagents and headless runs on models pricier than small-a (a), small-b\n  (b) or small-c (c) used 50% of the energy. On those models, the same\n  tokens would have made the total 20% lower.\n"
             ),
             "{text}"
+        );
+        let mut no_saving = model_choice(1, &[("a", "small-a")]);
+        if let Facts::ModelChoice {
+            share_of_base_case, ..
+        } = &mut no_saving.facts
+        {
+            *share_of_base_case = 0.0;
+        }
+        assert!(
+            written(&no_saving)?.starts_with(
+                "\nmodel-choice\n  Subagents and headless runs on models pricier than small-a (a) used 50% of\n  the energy.\n"
+            ),
+            "{}",
+            written(&no_saving)?
         );
         let none = written(&model_choice(0, &[("a", "small-a")]))?;
         assert_eq!(

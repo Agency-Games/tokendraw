@@ -151,6 +151,19 @@ fn priced_sets(
     Ok(sets)
 }
 
+/// The list price in USD of `calibration`'s reference call at `price`.
+pub(super) fn reference_call_usd(price: &Price, calibration: &PriceCalibration) -> f64 {
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "reference calls have a few thousand tokens"
+    )]
+    let (chat_in, chat_out) = (
+        calibration.chat_input_tokens as f64,
+        calibration.chat_output_tokens as f64,
+    );
+    (chat_in * price.input_usd_per_mtok + chat_out * price.output_usd_per_mtok) / 1e6
+}
+
 /// The low bands divide by the high markup, so every band stays in order.
 fn priced_set(
     id: String,
@@ -166,8 +179,7 @@ fn priced_set(
         calibration.chat_input_tokens as f64,
         calibration.chat_output_tokens as f64,
     );
-    let chat_usd =
-        (chat_in * price.input_usd_per_mtok + chat_out * price.output_usd_per_mtok) / 1e6;
+    let chat_usd = reference_call_usd(price, calibration);
     let markup = calibration.markup.five();
     let reversed = Five {
         lower_bound: markup.upper_bound,

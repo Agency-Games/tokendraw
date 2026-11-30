@@ -255,7 +255,9 @@ fn model_choice(data: &Data, l1: &L1, total: f64) -> Option<Finding> {
         facts: Facts::ModelChoice {
             calls,
             calls_share_of_base_case: energy / total,
-            share_of_base_case: difference / total,
+            // The share the total would have been lower by, none when the
+            // data gives the pricier models smaller per-token terms.
+            share_of_base_case: difference.max(0.0) / total,
             roles,
             models,
         },

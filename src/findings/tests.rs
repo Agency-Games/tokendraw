@@ -259,6 +259,26 @@ fn model_choice_sizes_the_difference_and_names_the_clients_it_counts() -> Result
 }
 
 #[test]
+fn model_choice_without_a_saving_has_a_share_of_none() -> Result<(), Error> {
+    let data = model_choice_data()?;
+    let mut calls = l1(10, &[("claude-code", 50.0, long(0, 0.0))]);
+    calls.breakdown.larger_model_by_client =
+        [("claude-code".to_owned(), larger_calls(20, 40.0, -10.0))].into();
+    let findings = every(&data, &calls).unwrap_or_default();
+    let Facts::ModelChoice {
+        calls,
+        share_of_base_case,
+        ..
+    } = &findings[0].facts
+    else {
+        panic!("expected model-choice");
+    };
+    assert_eq!(*calls, 20);
+    assert!(share_of_base_case.abs() < f64::EPSILON);
+    Ok(())
+}
+
+#[test]
 fn model_choice_without_calls_names_every_client_it_would_compare() -> Result<(), Error> {
     let data = model_choice_data()?;
     let calls = l1(

@@ -78,7 +78,8 @@ pub struct LargerModel {
     /// Base case.
     pub energy: WattHours,
     /// The base case energy of the per-token terms (`b_in`, `b_out`) above
-    /// those of the compared model, with the same tokens.
+    /// those of the compared model, with the same tokens; negative where
+    /// the data gives a pricier model smaller terms.
     pub difference: WattHours,
 }
 
@@ -260,10 +261,13 @@ fn add_fixed(
 }
 
 /// Adds the calls of `row` when its client has a `model-choice` action,
-/// its role is one the finding counts, its model has a list price and its
-/// set's per-token terms give more energy than the compared model's at the
-/// same tokens, so the finding can call the model pricier. The other terms
-/// are the row's own on both sides, so only `b_in` and `b_out` differ.
+/// its role is one the finding counts and its model is pricier than the
+/// compared model ([`Data::pricier`]), with the energy of its set's
+/// per-token terms above the compared model's at the row's tokens, which
+/// the report sums by client, provider, model, role and whether the cache
+/// reads pass the long-context threshold.
+/// The other terms are the row's own on both sides, so only `b_in` and
+/// `b_out` differ.
 fn add_larger_model(
     data: &Data,
     row: &Usage,
@@ -278,7 +282,7 @@ fn add_larger_model(
     if !roles.iter().any(|role| role.as_str() == row.role)
         || data
             .model(&row.model)
-            .is_none_or(|record| record.price.is_none())
+            .is_none_or(|record| !data.pricier(record, model))
     {
         return;
     }
@@ -290,9 +294,6 @@ fn add_larger_model(
         * load.new_input
         + (set.b_out_j_per_token.base_case - compared.b_out_j_per_token.base_case) * load.output;
     let difference = joules / JOULES_PER_WATT_HOUR * set.idle.base_case * pue;
-    if difference <= 0.0 {
-        return;
-    }
     let larger = breakdown
         .larger_model_by_client
         .entry(row.client.clone())

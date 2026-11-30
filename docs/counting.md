@@ -87,20 +87,31 @@ The `model-choice` finding counts the subagent and headless calls of the
 clients whose data names a model to compare them with: for Claude Code
 `claude-haiku-5-5`, for Codex `gpt-6-luna`, the lowest-priced model each
 client's docs list. `tokendraw data` names the roles and the models. A
-call counts when its model has a list price in the data and its
-per-token terms (`b_in` per new input token, `b_out` per output token)
-give more energy than the compared model's. Priced models take those
-terms from their price, so these are the models pricier than the compared one. A model
-without a price is left out.
+call counts when its model is pricier: it has a list price in the data,
+and at list prices its reference call costs more than the compared
+model's, with the reference call of the compared model's calibration
+(`data/README.md`, "Prices"). A model without a price is left out.
 
-Its energy is the difference of those terms, with the same tokens and the
-call's own attention, reload and idle terms. For a closed model the
+Its energy is the difference of the per-token terms (`b_in` per new
+input token, `b_out` per output token) from the compared model's, with
+the same tokens and the call's own attention, reload and idle terms, at
+the tokens the report sums by client, provider, model, role and whether
+the cache reads pass the long-context threshold. For a closed model the
 per-token terms are the energy of its weights, taken from its list price,
 and its attention terms are the same as every other closed model's, since
 no provider publishes them. So the finding leaves attention out. It is
 what the data's per-token terms give if every counted call had run on the
 compared model with the same tokens; another model may need more turns or
 tokens.
+
+With the shipped data every price uses one calibration, so a pricier
+model has larger per-token terms, and its calls have a positive
+difference wherever they hold new input or output; calls with neither,
+such as a compaction without usage, count with none. A price override
+with its own calibration can give a pricier model smaller terms and so a
+negative difference. The report states the lower total only when the
+difference over all counted calls is positive; otherwise the finding's
+`share_of_base_case` in the JSON is 0.
 
 ## JSON
 

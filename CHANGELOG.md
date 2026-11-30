@@ -21,6 +21,13 @@ and tokendraw follows Semantic Versioning (https://semver.org/).
   price needs `family = true` if it covers a family of models or `family =
   false` if it covers the dated or aliased ids of one model. tokendraw
   refuses an override without it and names the record.
+- The `model-choice` finding counts every subagent and headless call on
+  a model whose reference call costs more at its list price than the
+  compared model's, also calls without new input or output tokens, such
+  as a compaction without usage, and states the lower total only when
+  there is a saving. Before, it counted the calls whose per-token terms
+  gave more energy than the compared model's, which a price override
+  with its own calibration could give a cheaper model.
 - Data version 2026-11-28. The attention and cache reload terms of the
   `frontier` set (`a_p`, `a_d` and `c0`), which every closed model uses,
   now come from the open-weight models whose configurations the data

@@ -19,7 +19,7 @@ mod derive;
 mod load;
 mod records;
 
-use derive::priced_set_id;
+use derive::{priced_set_id, reference_call_usd};
 pub use load::{Action, Override, Version, load};
 pub use records::*;
 
@@ -227,6 +227,24 @@ impl Data {
             .as_deref()?;
         let roles = self.findings.get(MODEL_CHOICE)?.roles.as_deref()?;
         Some((model, roles))
+    }
+
+    /// True when the model record `model` and the model record `than`
+    /// both have a price and `model`'s reference call, that of the
+    /// calibration of `than`'s price, costs more.
+    #[must_use]
+    pub fn pricier(&self, model: &Model, than: &str) -> bool {
+        let price = |model: &Model| self.prices.get(model.price.as_deref()?);
+        let Some(compared) = self.models.get(than).and_then(price) else {
+            return false;
+        };
+        let (Some(price), Some(calibration)) = (
+            price(model),
+            self.price_calibrations.get(&compared.calibration),
+        ) else {
+            return false;
+        };
+        reference_call_usd(price, calibration) > reference_call_usd(compared, calibration)
     }
 
     #[must_use]

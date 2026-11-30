@@ -592,7 +592,7 @@ fn a_model_without_a_price_is_not_counted() -> Result<(), Error> {
 }
 
 #[test]
-fn only_the_per_token_terms_decide_and_size_the_difference() -> Result<(), Error> {
+fn only_the_per_token_terms_size_the_difference() -> Result<(), Error> {
     let data = data::load(None)?;
     let call = one_call("claude-code", "subagent", "claude-opus-5-5");
     let before = larger(&data, std::slice::from_ref(&call))["claude-code"].difference;
@@ -605,11 +605,80 @@ fn only_the_per_token_terms_decide_and_size_the_difference() -> Result<(), Error
     }
     let after = larger(&attention, std::slice::from_ref(&call))["claude-code"].difference;
     assert!((after.0 - before.0).abs() < 1e-12);
-    let mut cheaper = data.clone();
-    if let Some(set) = cheaper.priced_sets.get_mut(&id) {
+    // A pricier model whose terms the data makes smaller still counts,
+    // with a negative difference.
+    let mut smaller = data.clone();
+    if let Some(set) = smaller.priced_sets.get_mut(&id) {
         set.b_in_j_per_token.base_case = 0.0;
         set.b_out_j_per_token.base_case = 0.0;
     }
-    assert!(larger(&cheaper, &[call]).is_empty());
+    let counted = larger(&smaller, &[call])["claude-code"];
+    assert_eq!(counted.calls, 1);
+    assert!(counted.difference.0 < 0.0);
+    Ok(())
+}
+
+#[test]
+fn a_pricier_model_counts_also_without_new_input_or_output() -> Result<(), Error> {
+    let data = data::load(None)?;
+    let mut call = usage(
+        "codex",
+        "openai",
+        "gpt-6.2-sol",
+        [1.0, 100.0, 0.0, 0.0, 0.0, 0.0],
+    );
+    call.role = "headless".to_owned();
+    let counted = larger(&data, &[call])["codex"];
+    assert_eq!(counted.calls, 1);
+    assert!(counted.energy.0 > 0.0);
+    assert!(counted.difference.0.abs() < 1e-15);
+    Ok(())
+}
+
+#[test]
+fn a_model_whose_reference_call_costs_less_is_not_counted() -> Result<(), Box<dyn std::error::Error>>
+{
+    // gpt-6.2-sol at half of gpt-6-luna's rates, with a copy of Luna's
+    // calibration whose Wh per USD is tripled: Sol's reference call costs
+    // half of Luna's, and its per-token terms are 1.5 times Luna's.
+    let shipped = data::load(None)?;
+    let luna = &shipped.prices["gpt-6-luna"];
+    let calibration = &shipped.price_calibrations[&luna.calibration];
+    let factor = |name: &str, factor: &Factor, scale: f64| {
+        let five = factor.five();
+        format!(
+            "[price_calibration.{name}]\nlower_bound = {}\nlow_case = {}\nbase_case = {}\nhigh_case = {}\nupper_bound = {}\nlabel = \"D\"\nsources = [\"openai-pricing\"]\nbasis = \"b\"\n",
+            five.lower_bound * scale,
+            five.low_case * scale,
+            five.base_case * scale,
+            five.high_case * scale,
+            five.upper_bound * scale,
+        )
+    };
+    let text = format!(
+        "[[price]]\nid = \"gpt-6.2-sol\"\ncalibration = \"tripled\"\ninput_usd_per_mtok = {}\noutput_usd_per_mtok = {}\nlabel = \"C\"\nsources = [\"openai-pricing\"]\nbasis = \"b\"\nreviewed = 2026-11-30\n\n[[price_calibration]]\nid = \"tripled\"\ndescription = \"d\"\nreviewed = 2026-11-30\nchat_input_tokens = {}\nchat_output_tokens = {}\nanchor_in_j = {}\nanchor_out_j = {}\n{}{}",
+        luna.input_usd_per_mtok / 2.0,
+        luna.output_usd_per_mtok / 2.0,
+        calibration.chat_input_tokens,
+        calibration.chat_output_tokens,
+        calibration.anchor_in_j,
+        calibration.anchor_out_j,
+        factor("wh_per_usd", &calibration.wh_per_usd, 3.0),
+        factor("markup", &calibration.markup, 1.0),
+    );
+    let dir = tempfile::tempdir()?;
+    std::fs::write(dir.path().join("sol.toml"), text)?;
+    let data = data::load(Some(dir.path()))?;
+    let (sol, luna) = (
+        data.parameter_set("gpt-6.2-sol").record,
+        data.set_of_model("gpt-6-luna").ok_or("no gpt-6-luna")?,
+    );
+    for (sol, luna) in [
+        (&sol.b_in_j_per_token, &luna.b_in_j_per_token),
+        (&sol.b_out_j_per_token, &luna.b_out_j_per_token),
+    ] {
+        assert!((sol.base_case / luna.base_case - 1.5).abs() < 1e-9);
+    }
+    assert!(larger(&data, &[one_call("codex", "headless", "gpt-6.2-sol")]).is_empty());
     Ok(())
 }
