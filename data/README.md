@@ -19,6 +19,9 @@ with your own files.
 | `discovery.toml` | Where agents without an adapter keep their logs, so a report can say it found them but did not read them |
 | `findings.toml` | The parameters of the report's findings, such as the cache-read tokens above which a call is long-context, and the steps a user of each client can take |
 
+The `cargo xtask` commands take the arguments under "Updating the shipped
+data".
+
 ## Overriding and extending the data
 
 To replace or add a record, put TOML files in the `data` directory of the
@@ -208,10 +211,13 @@ less efficient than that of the documented large open-weight models:
 - the upper bound is the highest upper bound of those large sets and of
   Llama 3.1 405B, a dense model with full attention, on an H100 node.
 
-`cargo xtask open-weight-sets` writes these three terms into
-`energy/parameter-sets.toml` and keeps the set's other values, which are
-edited there. `b_in` and `b_out` scale DeepSeek's measured weight energy
-per token to about 100 billion active parameters on a B200 node.
+`cargo xtask open-weight-sets --reviewed <date>` ("Updating the shipped
+data" below) writes these three terms into `energy/parameter-sets.toml`
+and keeps the set's other values, which are edited there. `b_in` and
+`b_out` scale DeepSeek's fleet statistics per input and output token to
+about 100 billion active parameters on a B200 node; the input figure
+includes some attention over the context, which `a_p` counts again, and
+the set's low case covers that overlap.
 
 ## Prices
 
@@ -248,8 +254,10 @@ lab's price may sit above those hosts' for the same serving cost, which no
 lab or host publishes: from 1, the same margin, to 3.33, a lab at a
 reported 70 percent compute margin with hosts at cost. The base case is
 their geometric mean, 1.825, and the low and high case are the geometric
-means of the base case and each bound, 1.351 and 2.465. Both bands are wide, so priced models have wider
-bands than `frontier`; what prices add is the difference between models.
+means of the base case and each bound, 1.351 and 2.465. Both bands are
+wide, so a priced model's weight terms span a wider ratio from lower to
+upper bound than `frontier`'s; what prices add is the difference between
+models.
 
 The calibration can be rerun but not reproduced exactly: OpenRouter's
 terms keep its prices out of this repository, and its endpoints list only
@@ -290,9 +298,10 @@ SHA-256 of each file used are in `energy/price-calibration.toml`.
   and each file's URL and SHA-256. OpenRouter's terms do not allow copying
   its data, so do not commit the files or any price from them.
 - Regenerate the open-weight sets when a model's configuration, its active
-  parameters in `xtask/price-calibration.toml`, the hardware scenarios or
-  the `frontier` rule in `xtask/open-weight-sets.toml` or the `frontier`
-  set's `idle` change:
+  parameters, the `anchor` or the `hardware` factors in
+  `xtask/price-calibration.toml`, the hardware scenarios or the `frontier`
+  rule in `xtask/open-weight-sets.toml` or the `frontier` set's `idle`
+  change:
 
   ```
   cargo xtask open-weight-sets --reviewed <date>

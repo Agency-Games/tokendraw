@@ -24,20 +24,21 @@ and tokendraw follows Semantic Versioning (https://semver.org/).
 - Data version 2026-11-28. The attention and cache reload terms of the
   `frontier` set (`a_p`, `a_d` and `c0`), which every closed model uses,
   now come from the open-weight models whose configurations the data
-  holds. The low case, base case and high case are the lowest, the median
-  and the highest of the models with at least 40 billion active
-  parameters, and the bounds span every documented design, from DeepSeek
+  holds. For each term, the low case, base case and high case are the
+  lowest, the median and the highest of the models with at least 40
+  billion active parameters, and the bounds span every documented design, from DeepSeek
   V4.1 Flash to Llama 3.1 405B on H100. Before, they were a hand estimate
   for a large model with full attention, whose base case was above every
   documented large model's in `a_p` and above their median in `a_d` and
-  `c0`. No lab discloses the attention of its closed models, so the
-  estimate now assumes they are no less efficient than the median
-  documented large open-weight model. `cargo xtask open-weight-sets`
-  writes these terms.
+  `c0`. No lab discloses the attention of its closed models, so the base
+  case now assumes that each of these terms is no less efficient than
+  the median of the documented large open-weight models. `cargo xtask
+  open-weight-sets --reviewed <date>` writes these terms.
 - Long-context price tiers no longer raise the weight energy of a call
   above their threshold. They stay in the data as listed prices: the labs
   do not say what the surcharge pays for, and the attention terms already
-  grow with the context.
+  grow with the context. `tokendraw data` no longer lists a derived set
+  `<set>@<price>>N` for each tier.
 - The low and high case of the price markup are 1.351 and 2.465, the
   geometric means of the base case and each bound, instead of the bounds
   1 and 3.33.
@@ -51,8 +52,9 @@ and tokendraw follows Semantic Versioning (https://semver.org/).
   weight terms come from them instead of the `frontier` set. Every list
   price was reviewed on 2026-11-28.
 
-Together, on one user's Claude Code and Codex logs for September and
-November 2026, these changes lower the base case by 37 and 41 percent,
+Together, on one user's Claude Code and Codex logs for September 2026
+and November 1 to 27, these changes lower the estimated electricity's
+base case by 37 and 41 percent,
 the low case by 58 and 65 percent and the high case by 13 and 3 percent,
 and raise the upper bound by 23 and 39 percent. Attention over the
 context is a smaller share of the estimate, so the report's "rereading
@@ -61,9 +63,10 @@ saving rises.
 
 ### Fixed
 
-- The release publishes `tokendraw` to npm only once the publishing job
-  can fetch the package with each platform's binary, and then waits out
-  the cache lifetime the registry declares for it. An npm install of
+- The release publishes `tokendraw` to npm only after the publishing job
+  finds each platform package's version in the metadata npm install
+  reads, finds its tarball available, and then waits out the cache
+  lifetime the registry declares for that metadata. An npm install of
   0.3.1 on Apple Silicon a minute after its release got no binary,
   because npm skipped that package without an error.
 
