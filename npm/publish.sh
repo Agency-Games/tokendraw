@@ -1,8 +1,9 @@
 #!/bin/sh
 # Publishes the npm packages from the archives dist builds: each platform
-# package, then tokendraw, so its optional dependencies exist before it
-# can be installed. A version already on npm is skipped, so a failed
-# publish can be run again.
+# package, then, once npm/wait.js can fetch all of them, tokendraw, since
+# npm install skips an optional dependency it cannot fetch. It ends once
+# npm/wait.js can fetch tokendraw. A version already on npm is skipped, so
+# a failed publish can be run again.
 #
 #   npm/publish.sh ARCHIVES VERSION TAG [--dry-run]
 set -eu
@@ -27,13 +28,20 @@ for target in $(node -e 'console.log(Object.keys(require(process.argv[1])).join(
 done
 node "$npm/build.js" "$version" "$work/packages" "$@"
 
-for dir in "$work"/packages/tokendraw-* "$work/packages/tokendraw"; do
-    name=$(basename "$dir")
-    if [ -n "$dry_run" ]; then
-        npm publish --dry-run --access public --tag "$tag" "$dir"
-    elif npm view "$name@$version" version >/dev/null 2>&1; then
-        echo "$name@$version is already on npm"
-    else
-        npm publish --access public --provenance --tag "$tag" "$dir"
-    fi
-done
+registry=$(npm config get registry)
+publish() {
+    for dir in "$@"; do
+        name=$(basename "$dir")
+        if [ -n "$dry_run" ]; then
+            npm publish --dry-run --access public --tag "$tag" "$dir"
+        elif npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "$name@$version is already on npm"
+        else
+            npm publish --access public --provenance --tag "$tag" "$dir"
+        fi
+    done
+    [ -n "$dry_run" ] || node "$npm/wait.js" "$registry" "$version" 900 \
+        $(for dir in "$@"; do basename "$dir"; done)
+}
+publish "$work"/packages/tokendraw-*
+publish "$work/packages/tokendraw"

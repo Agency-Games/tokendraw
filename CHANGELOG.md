@@ -59,6 +59,14 @@ context is a smaller share of the estimate, so the report's "rereading
 the context" share falls and the `model-choice` finding's estimated
 saving rises.
 
+### Fixed
+
+- The release publishes `tokendraw` to npm only once the publishing job
+  can fetch the package with each platform's binary, and then waits out
+  the cache lifetime the registry declares for it. An npm install of
+  0.3.1 on Apple Silicon a minute after its release got no binary,
+  because npm skipped that package without an error.
+
 ## [0.3.1] - 2026-11-28
 
 ### Security
