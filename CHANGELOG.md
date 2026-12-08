@@ -4,6 +4,20 @@ All notable changes to tokendraw are recorded in this file. The format is
 based on Keep a Changelog 1.1.0 (https://keepachangelog.com/en/1.1.0/),
 and tokendraw follows Semantic Versioning (https://semver.org/).
 
+## [0.4.1] - 2026-12-08
+
+### Fixed
+
+- Codex guardian reviews count as subagent calls. On the first run after
+  upgrading, tokendraw rereads available Codex logs to correct the roles of
+  counted calls. If a log was deleted, its calls keep their recorded role.
+  The shipped data has no list price for `codex-auto-review`, so calls
+  on that model leave the `model-choice` estimate unchanged.
+
+### Changed
+
+- Updated the bundled SQLite library, Rust dependencies and release tools.
+
 ## [0.4.0] - 2026-11-30
 
 ### Added
