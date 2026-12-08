@@ -357,14 +357,14 @@ fn codex_total(output: u64) -> String {
     format!("{line}\n")
 }
 
-fn codex_rollout(dir: &Path) -> io::Result<(Codex, PathBuf)> {
+fn codex_rollout(dir: &Path, source: &serde_json::Value) -> io::Result<(Codex, PathBuf)> {
     let sessions = dir.join("sessions");
     fs::create_dir_all(&sessions)?;
     let log = sessions.join("rollout-2026-09-01T10-00-00-s.jsonl");
     let header = json!({
         "timestamp": "2026-09-01T10:00:00Z",
         "type": "session_meta",
-        "payload": {"id": "s", "timestamp": "2026-09-01T10:00:00Z", "model_provider": "openai", "source": "exec", "cli_version": "0.200.0"},
+        "payload": {"id": "s", "timestamp": "2026-09-01T10:00:00Z", "model_provider": "openai", "source": source, "cli_version": "0.200.0"},
     });
     let turn = json!({
         "timestamp": "2026-09-01T10:00:00Z",
@@ -378,7 +378,7 @@ fn codex_rollout(dir: &Path) -> io::Result<(Codex, PathBuf)> {
 #[test]
 fn a_rollout_growing_between_ingestions_counts_each_increase_once() -> TestResult {
     let dir = tempfile::tempdir()?;
-    let (codex, log) = codex_rollout(dir.path())?;
+    let (codex, log) = codex_rollout(dir.path(), &json!("exec"))?;
     let mut ledger = Ledger::open(&dir.path().join("ledger.sqlite"))?;
     append(&log, &codex_total(5))?;
     ledger.ingest(&codex)?;
@@ -389,9 +389,37 @@ fn a_rollout_growing_between_ingestions_counts_each_increase_once() -> TestResul
 }
 
 #[test]
+fn upgrading_reclassifies_guardian_calls_and_resumes_with_the_correct_role() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let (codex, log) = codex_rollout(dir.path(), &json!({"subagent": {"other": "guardian"}}))?;
+    append(&log, &codex_total(5))?;
+    let db = dir.path().join("ledger.sqlite");
+    let mut ledger = Ledger::open(&db)?;
+    ledger.ingest(&codex)?;
+    ledger.conn.execute_batch(
+        "UPDATE calls SET role = 'interactive';
+         UPDATE files SET state = json_set(state, '$.session.role', 'interactive');
+         PRAGMA user_version = 8;",
+    )?;
+    drop(ledger);
+    let mut ledger = Ledger::open(&db)?;
+    ledger.ingest(&codex)?;
+    append(&log, &codex_total(12))?;
+    ledger.ingest(&codex)?;
+    assert_eq!(totals(&ledger)?, (2, 12, 0));
+    let subagent_calls: i64 = ledger.conn.query_row(
+        "SELECT count(*) FROM calls WHERE role = 'subagent'",
+        [],
+        |row| row.get(0),
+    )?;
+    assert_eq!(subagent_calls, 2);
+    Ok(())
+}
+
+#[test]
 fn saved_state_that_cannot_be_read_makes_the_file_be_read_again() -> TestResult {
     let dir = tempfile::tempdir()?;
-    let (codex, log) = codex_rollout(dir.path())?;
+    let (codex, log) = codex_rollout(dir.path(), &json!("exec"))?;
     let mut ledger = Ledger::open(&dir.path().join("ledger.sqlite"))?;
     append(&log, &codex_total(5))?;
     ledger.ingest(&codex)?;
@@ -1618,7 +1646,7 @@ fn a_schema_6_ledger_reads_claude_code_and_codex_logs_again_for_their_versions()
         &deleted,
         &versioned_call("m2", "2026-09-01T10:01:00Z", Some("2.1.0"))?,
     )?;
-    let (codex, rollout) = codex_rollout(fixture.dir.path())?;
+    let (codex, rollout) = codex_rollout(fixture.dir.path(), &json!("exec"))?;
     append(&rollout, &codex_total(5))?;
     let mut ledger = fixture.ingest()?;
     ledger.ingest(&codex)?;

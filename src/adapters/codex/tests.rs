@@ -505,8 +505,12 @@ fn roles_come_from_the_session_header() {
         (header(json!("exec"), "user"), Role::Headless),
         (header(json!("cli"), "user"), Role::Interactive),
         (header(json!("vscode"), "user"), Role::Interactive),
+        (header(json!("cli"), "subagent"), Role::Subagent),
         (
-            header(json!({"subagent": {"other": "guardian"}}), "subagent"),
+            header(
+                json!({"subagent": {"other": "guardian"}}),
+                "guardian_review",
+            ),
             Role::Subagent,
         ),
     ];

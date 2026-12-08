@@ -287,9 +287,14 @@ impl Rollout {
         else {
             return Line::Unreadable;
         };
-        let role = if meta.thread_source.as_deref() == Some("subagent") {
+        let source = meta.source.as_ref();
+        let role = if meta.thread_source.as_deref() == Some("subagent")
+            || source
+                .and_then(|source| source.get("subagent"))
+                .is_some_and(|kind| !kind.is_null())
+        {
             Role::Subagent
-        } else if meta.source.as_ref().and_then(|source| source.as_str()) == Some("exec") {
+        } else if source.and_then(|source| source.as_str()) == Some("exec") {
             Role::Headless
         } else {
             Role::Interactive

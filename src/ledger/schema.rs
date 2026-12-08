@@ -1,4 +1,4 @@
-pub(super) const SCHEMA_VERSION: i32 = 8;
+pub(super) const SCHEMA_VERSION: i32 = 9;
 
 pub(super) const SCHEMA: &str = "
 CREATE TABLE calls (
@@ -172,7 +172,7 @@ pub(super) const IN_PROJECT_FIXED: &str = "fixed JOIN attribution
         AND (resolution = 'unresolved') = ?4";
 
 /// `MIGRATIONS[n]` takes schema version `n + 1` to `n + 2`.
-pub(super) const MIGRATIONS: [&str; 7] = [
+pub(super) const MIGRATIONS: [&str; 8] = [
     "ALTER TABLE files ADD COLUMN state TEXT;",
     "CREATE TABLE definitions (client TEXT PRIMARY KEY, definition TEXT NOT NULL);",
     "CREATE TABLE directories (path TEXT PRIMARY KEY, checkout TEXT NOT NULL,
@@ -207,6 +207,9 @@ pub(super) const MIGRATIONS: [&str; 7] = [
     "ALTER TABLE calls ADD COLUMN agent_id TEXT;
      CREATE INDEX calls_by_thread ON calls (client, session_id, agent_id, timestamp_ms);
      UPDATE files SET device = -1, inode = -1 WHERE client = 'claude-code';",
+    // The rollout header identifies Codex guardian reviews. Missing logs
+    // keep their calls and the role already recorded for them.
+    "UPDATE files SET device = -1, inode = -1 WHERE client = 'codex';",
 ];
 
 // A copy of a call keeps the highest value per token field, because output
@@ -237,7 +240,10 @@ ON CONFLICT (client, call_id) DO UPDATE SET
                     THEN coalesce(agent_id, excluded.agent_id)
                     ELSE agent_id END,
     cwd = iif(excluded.timestamp_ms < timestamp_ms, excluded.cwd, cwd),
-    role = iif(excluded.timestamp_ms < timestamp_ms, excluded.role, role),
+    role = iif(excluded.timestamp_ms < timestamp_ms OR
+               (client = 'codex' AND excluded.timestamp_ms = timestamp_ms
+                AND excluded.session_id = session_id AND excluded.role = 'subagent'),
+               excluded.role, role),
     client_version = iif(excluded.timestamp_ms <= timestamp_ms,
                          coalesce(excluded.client_version, client_version),
                          coalesce(client_version, excluded.client_version)),
