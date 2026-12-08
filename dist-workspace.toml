@@ -3,7 +3,7 @@ members = ["cargo:."]
 
 # `dist` generates .github/workflows/release.yml from this file.
 [dist]
-cargo-dist-version = "0.33.0"
+cargo-dist-version = "0.34.0"
 # release.yml carries hand edits that pass zizmor, so dist does not
 # regenerate or check it.
 allow-dirty = ["ci"]
@@ -22,11 +22,6 @@ github-attestations = true
 publish-prereleases = true
 publish-jobs = ["./publish-npm", "./publish-crates"]
 github-custom-job-permissions = { "publish-npm" = { contents = "read", id-token = "write" }, "publish-crates" = { contents = "read", id-token = "write" } }
-
-# dist 0.33.0 builds Apple Silicon on macos-14, which GitHub no longer
-# provides.
-[dist.github-custom-runners]
-aarch64-apple-darwin = "macos-15"
 
 [dist.github-action-commits]
 "actions/checkout" = "3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
