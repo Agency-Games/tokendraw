@@ -1928,6 +1928,26 @@ fn position(figure: f64, values: &[f64; 5]) -> &'static str {
     }
 }
 
+/// A state with a document's data override and an adapter for the
+/// `calls.jsonl` of its example in `calls`, so the test reports the
+/// example's calls with the document's data.
+fn document_example(data: &Path, calls: &Path) -> TestResult<TempDir> {
+    let state = TempDir::new()?;
+    let dir = data_dir(state.path());
+    std::fs::create_dir_all(&dir)?;
+    std::fs::copy(data, dir.join("example.toml"))?;
+    let adapters = adapters_dir(state.path());
+    std::fs::create_dir_all(&adapters)?;
+    std::fs::write(
+        adapters.join("example.toml"),
+        format!(
+            "client = \"example\"\n\n[files]\nroot = {}\n\n[fields]\nid = \"/id\"\ntimestamp = \"/timestamp\"\nsession = \"/session_id\"\nmodel = \"/model\"\nprovider = \"/provider\"\n\n[tokens]\ninput = \"/tokens/uncached_input\"\ncache_read = \"/tokens/cache_read\"\noutput = \"/tokens/output\"\n",
+            toml_path(calls)
+        ),
+    )?;
+    Ok(state)
+}
+
 /// The tables of `docs/validation.md`: every block of lines that starts
 /// with the header `| Input tokens`.
 fn validation_tables(note: &str) -> Vec<String> {
@@ -1954,19 +1974,7 @@ fn validation_tables(note: &str) -> Vec<String> {
 fn validation_tables_match_the_tool() -> TestResult {
     let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs");
     let inputs = docs.join("validation");
-    let state = TempDir::new()?;
-    let data = data_dir(state.path());
-    std::fs::create_dir_all(&data)?;
-    std::fs::copy(inputs.join("data.toml"), data.join("validation.toml"))?;
-    let adapters = adapters_dir(state.path());
-    std::fs::create_dir_all(&adapters)?;
-    std::fs::write(
-        adapters.join("validation.toml"),
-        format!(
-            "client = \"validation\"\n\n[files]\nroot = {}\n\n[fields]\nid = \"/id\"\ntimestamp = \"/timestamp\"\nsession = \"/session_id\"\nmodel = \"/model\"\nprovider = \"/provider\"\n\n[tokens]\ninput = \"/tokens/uncached_input\"\noutput = \"/tokens/output\"\n",
-            toml_path(&inputs)
-        ),
-    )?;
+    let state = document_example(&inputs.join("data.toml"), &inputs)?;
     let calls = std::fs::read_to_string(inputs.join("calls.jsonl"))?;
     let mut tables = Vec::new();
     for disclosure in &DISCLOSURES {
@@ -2024,6 +2032,40 @@ fn validation_tables_match_the_tool() -> TestResult {
         "the tables the tool gives now:\n\n{}\n",
         tables.join("\n\n")
     );
+    Ok(())
+}
+
+#[test]
+fn local_model_example_gives_the_documented_task_estimate() -> TestResult {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs");
+    let inputs = docs.join("local-models");
+    let state = document_example(&inputs.join("data.toml"), &inputs.join("task"))?;
+    let output = run(
+        state.path(),
+        &[
+            "report",
+            "--json",
+            "--since",
+            "2026-12-09T08:03:00Z",
+            "--until",
+            "2026-12-09T08:04:00Z",
+        ],
+    )?;
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout)?;
+    assert_eq!(report["l1_groups"].as_array().map(Vec::len), Some(1));
+    assert_eq!(report["parameter_sets"][0]["id"], "qwen3-5-9b-rtx-4070");
+    let energy = &report["l1_groups"][0]["energy_wh"];
+    let base = energy["base_case"].as_f64().ok_or("no base case")?;
+    let high = energy["high_case"].as_f64().ok_or("no high case")?;
+    let sentence = format!(
+        "gives {} Wh in the base case and {} Wh in the high case",
+        significant(base),
+        significant(high)
+    );
+    let note = std::fs::read_to_string(docs.join("local-models.md"))?;
+    let note = note.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(note.contains(&sentence), "the tool now {sentence}");
     Ok(())
 }
 

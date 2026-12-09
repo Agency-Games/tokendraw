@@ -1,0 +1,4 @@
+{"id": "task-1", "timestamp": "2026-12-09T08:03:32Z", "provider": "llama-cpp", "model": "qwen3.5-9b", "session_id": "task", "tokens": {"uncached_input": 1587, "cache_read": 0, "output": 95}}
+{"id": "task-2", "timestamp": "2026-12-09T08:03:34Z", "provider": "llama-cpp", "model": "qwen3.5-9b", "session_id": "task", "tokens": {"uncached_input": 153, "cache_read": 1681, "output": 516}}
+{"id": "task-3", "timestamp": "2026-12-09T08:03:36Z", "provider": "llama-cpp", "model": "qwen3.5-9b", "session_id": "task", "tokens": {"uncached_input": 27, "cache_read": 2349, "output": 51}}
+{"id": "task-4", "timestamp": "2026-12-09T08:03:38Z", "provider": "llama-cpp", "model": "qwen3.5-9b", "session_id": "task", "tokens": {"uncached_input": 34, "cache_read": 2426, "output": 111}}

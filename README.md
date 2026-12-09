@@ -159,6 +159,8 @@ platform.
 - [docs/counting.md](docs/counting.md): the ledger, what the logs do not
   show, estimated tokens, the fixed context and the JSON schema
 - [docs/adapters.md](docs/adapters.md): adapters for other agents
+- [docs/local-models.md](docs/local-models.md): measuring a model you run
+  yourself and describing it in the data
 - [data/README.md](data/README.md): the data and its sources
 - [docs/validation.md](docs/validation.md): the estimates against the
   energy and emissions providers have published

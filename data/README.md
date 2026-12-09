@@ -34,7 +34,8 @@ that record whole; a record with a new id adds one. Each record you write
 carries its own sources and review date. The same id in two of your files
 and an unknown key are errors that name the file.
 
-For example, to estimate calls to a model you run yourself in France:
+For example, to say that the calls to a model you run yourself are made
+in France:
 
 ```toml
 [sources.my-setup]
@@ -60,6 +61,11 @@ label = "M"
 sources = ["my-setup"]
 basis = "No data centre, so no facility overhead"
 ```
+
+That sets where the calls run and their PUE. Their energy still comes
+from the `frontier` set, which describes a data centre;
+[docs/local-models.md](../docs/local-models.md) measures your machine and
+adds the model and its parameter set, with a complete file.
 
 `tokendraw data` shows the result and names every override with its
 file's SHA-256. `report --json` names the data version: the date of the

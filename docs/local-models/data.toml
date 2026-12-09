@@ -1,0 +1,102 @@
+# Data override for docs/local-models.md: Qwen3.5 9B (Q4_K_M) served by
+# llama-server on one NVIDIA GeForce RTX 4070, as measured in
+# docs/local-models/results.json. Copy it into tokendraw's data directory
+# only to reproduce the example; measure your own machine for your figures.
+
+[sources.rtx-4070-measurement]
+title = "Qwen3.5 9B Q4_K_M on llama.cpp b13097, GPU board power of one RTX 4070"
+publisher = "tokendraw"
+accessed = 2026-12-09
+
+[[provider]]
+id = "llama-cpp"
+sites = ["ember:FRA"]
+label = "M"
+sources = ["rtx-4070-measurement"]
+basis = "An example site: name the country or US state your machine draws its electricity from."
+reviewed = 2026-12-09
+
+[provider.pue]
+lower_bound = 1
+low_case = 1
+base_case = 1
+high_case = 1
+upper_bound = 1
+label = "M"
+sources = ["rtx-4070-measurement"]
+basis = "No data centre, so no facility overhead."
+
+[[model]]
+id = "qwen3-5-9b-rtx-4070"
+pattern = "qwen3.5-9b"
+parameter_set = "qwen3-5-9b-rtx-4070"
+weights = "open"
+label = "M"
+sources = ["rtx-4070-measurement"]
+basis = "The id the llama-server alias gives the model in pi's logs."
+reviewed = 2026-12-09
+
+[[parameter_set]]
+id = "qwen3-5-9b-rtx-4070"
+description = "Qwen3.5 9B, Q4_K_M weights, served by llama-server on one RTX 4070 to one client at a time; GPU board power only"
+reviewed = 2026-12-09
+
+[parameter_set.a_p_uj_per_pair]
+lower_bound = 0.364
+low_case = 0.364
+base_case = 0.364
+high_case = 0.409
+upper_bound = 0.409
+label = "M"
+sources = ["rtx-4070-measurement"]
+basis = "From prompts of 4,096 and 16,384 tokens: the difference in J per prompt token divided by half the difference in length, (16,384 - 4,096) / 2. Lower bound to base case: net of the board's idle draw with the model loaded; high case and upper bound: the board's whole draw."
+
+[parameter_set.a_d_uj_per_pair]
+lower_bound = 15.5
+low_case = 15.5
+base_case = 15.5
+high_case = 19.1
+upper_bound = 19.1
+label = "M"
+sources = ["rtx-4070-measurement"]
+basis = "From 1,024 tokens generated after 1 and after 16,384 tokens: the difference in J per generated token divided by the difference in context, 16,383. Lower bound to base case: net of the board's idle draw with the model loaded; high case and upper bound: the board's whole draw."
+
+[parameter_set.b_in_j_per_token]
+lower_bound = 0.0338
+low_case = 0.0338
+base_case = 0.0338
+high_case = 0.0442
+upper_bound = 0.0442
+label = "M"
+sources = ["rtx-4070-measurement"]
+basis = "J per prompt token of the 4,096-token prompts, less a_p times 2,048, their mean context. Lower bound to base case: net of the board's idle draw with the model loaded; high case and upper bound: the board's whole draw."
+
+[parameter_set.b_out_j_per_token]
+lower_bound = 1.98
+low_case = 1.98
+base_case = 1.98
+high_case = 2.51
+upper_bound = 2.51
+label = "M"
+sources = ["rtx-4070-measurement"]
+basis = "J per generated token after 1 token, less a_d times 513, their mean context. Lower bound to base case: net of the board's idle draw with the model loaded; high case and upper bound: the board's whole draw."
+
+[parameter_set.c0_mj_per_cached_token]
+lower_bound = 0
+low_case = 0
+base_case = 0
+high_case = 0
+upper_bound = 0
+label = "M"
+sources = ["rtx-4070-measurement"]
+basis = "llama-server keeps a conversation's cache in GPU memory and reuses it in place. The call with 16,384 cached tokens measured within 6 percent of the formula with no reload term."
+
+[parameter_set.idle]
+lower_bound = 1
+low_case = 1
+base_case = 1
+high_case = 1
+upper_bound = 1
+label = "M"
+sources = ["rtx-4070-measurement"]
+basis = "One machine serving its own user: no capacity held in reserve for other users."
