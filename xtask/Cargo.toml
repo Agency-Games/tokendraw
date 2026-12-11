@@ -15,7 +15,7 @@ clap = { version = "4.6.7", features = ["derive"] }
 # Reading Ember's CSV files
 csv = "1"
 # Validating the accessed date
-jiff = { version = "0.2.37", default-features = false, features = ["std"] }
+jiff = { version = "1.1.0", default-features = false, features = ["std"] }
 # Reading the price calibration's inputs and writing its record
 serde = { version = "1", features = ["derive"] }
 # Reading OpenRouter's endpoint files
