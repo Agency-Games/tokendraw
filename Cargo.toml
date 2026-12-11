@@ -18,7 +18,7 @@ anyhow = "1"
 # Command-line parsing, help and usage errors
 clap = { version = "4.6.7", features = ["derive"] }
 # Timestamps in the logs, the ledger and the time range
-jiff = { version = "0.2.37", default-features = false, features = ["std", "serde"] }
+jiff = { version = "1.1.0", default-features = false, features = ["std", "serde"] }
 # The ledger; bundled SQLite, so no system library is needed on any platform
 rusqlite = { version = "0.43.0", default-features = false, features = ["bundled", "fallible_uint"] }
 # Typed reading of log lines and writing of output
