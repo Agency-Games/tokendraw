@@ -237,6 +237,17 @@ basis = "Anthropic publishes no weights for this model; its weight terms come fr
 reviewed = 2026-10-08
 
 [[model]]
+id = "gpt-6.3-astra"
+pattern = "gpt-6.3-astra"
+parameter_set = "frontier"
+price = "gpt-6.3-astra"
+weights = "closed"
+label = "C"
+sources = ["openai-models"]
+basis = "OpenAI publishes no weights for this model; its weight terms come from its list price."
+reviewed = 2026-12-14
+
+[[model]]
 id = "gpt-6.2-astra"
 pattern = "gpt-6.2-astra"
 parameter_set = "frontier"

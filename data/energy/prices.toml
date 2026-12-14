@@ -111,6 +111,20 @@ basis = "Anthropic's pricing page, standard prices for input and output. No long
 reviewed = 2026-11-28
 
 [[price]]
+id = "gpt-6.3-astra"
+calibration = "open-weight-hosts"
+input_usd_per_mtok = 8
+output_usd_per_mtok = 40
+label = "C"
+sources = ["openai-pricing"]
+basis = "OpenAI's pricing page, standard prices for input and output. Above 272,000 prompt tokens the whole call is charged at the tier's prices."
+reviewed = 2026-12-14
+[[price.tier]]
+above_prompt_tokens = 272000
+input_usd_per_mtok = 16
+output_usd_per_mtok = 60
+
+[[price]]
 id = "gpt-6.2-astra"
 calibration = "open-weight-hosts"
 input_usd_per_mtok = 8

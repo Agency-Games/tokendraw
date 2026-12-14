@@ -2,14 +2,14 @@
 source: tests/cli.rs
 expression: without_stale(&stdout(&output))
 ---
-data 2026-11-28, shipped sha256 cc8c085812532b6d18fe056306875a5912a27ed413b2ba3b6f73744af4400f7f
+data 2026-12-14, shipped sha256 367e041330c7200691a64ab6c0f9242870c04d76c9e84258238e8e32f065c8e9
 shipped files, sha256
-  data/data.toml                      55164ade0262e40c348f4129e274f18846b9a1e9422cafe1e1801c90f03381d0
+  data/data.toml                      a9754e9480896e724b3d85e8c971c4df21291cbcaf4bfc9bf6ee3a13d894cc50
   data/energy/parameter-sets.toml     5d7ae5ced225e6eedf471555bf3657ec7e675ee85d7639d95931736dc5aeb012
   data/energy/open-weight-sets.toml   febd3b991b1c362ccb49c4b429bd3ab80ad890f64ccfdcc24c06de1a8069d8d0
   data/energy/price-calibration.toml  2d15a1ac59eb51e70f88335074ff340f577031a7ab2bfb508542784e034d715a
-  data/energy/prices.toml             7d14d82ed10dc963332a669ee9a8433a8dc02328166bc315e5f82d5611c5c025
-  data/energy/models.toml             885afe180d7795626b51f4befddde76ab1488fa2d116c9c8d4a31524c5648f58
+  data/energy/prices.toml             1b58f67747fc05da4c8f619454d0bdd0c0fb9682eb0c2dd9a323838cfa57e803
+  data/energy/models.toml             72deda2a7ea4b66c3f7b57794e30d8695fbd5c6b3c8c8dee78b79a28abd7de6f
   data/providers.toml                 eeaabbb01f5db1fa15f24f60ef46dbc91655fe1aab6ba4729c3f48cd41134cf9
   data/grid/ember.toml                3ddbe09b98b603d46a2354c71b6fb5983a7de374bfa1c0a61d6032656ebaf398
   data/discovery.toml                 d6e01b132e02c0ac5e8628f05a1cddae7b8e769ca55ccc5da19d50fbe07a2f06
@@ -148,6 +148,7 @@ prices: input / output USD per million tokens, label; above a prompt of N tokens
   gpt-6.1-sol                 2 / 10  C; above 272,000: 4 / 15
   gpt-6.2-astra               8 / 40  C; above 272,000: 16 / 60
   gpt-6.2-sol                 2 / 10  C; above 272,000: 4 / 15
+  gpt-6.3-astra               8 / 40  C; above 272,000: 16 / 60
 
 parameter sets from prices: b_in / b_out base case, J per token; the other values as their base set
   frontier@claude-fable-5-1                   1.15 / 1.91  D
@@ -174,6 +175,7 @@ parameter sets from prices: b_in / b_out base case, J per token; the other value
   frontier@gpt-6.1-sol                        0.231 / 0.381  D
   frontier@gpt-6.2-astra                      0.923 / 1.53  D
   frontier@gpt-6.2-sol                        0.231 / 0.381  D
+  frontier@gpt-6.3-astra                      0.923 / 1.53  D
 
 models: pattern, parameter set, price, weights, label
   claude-*                           frontier                -                          closed  C
@@ -212,6 +214,7 @@ models: pattern, parameter set, price, weights, label
   gpt-6.1-sol                        frontier                gpt-6.1-sol                closed  C
   gpt-6.2-astra                      frontier                gpt-6.2-astra              closed  C
   gpt-6.2-sol                        frontier                gpt-6.2-sol                closed  C
+  gpt-6.3-astra                      frontier                gpt-6.3-astra              closed  C
   gpt-oss*                           frontier                -                          open    C
   gpt-oss-120b                       gpt-oss-120b            -                          open    C
   openai/gpt-oss-120b                gpt-oss-120b            -                          open    C

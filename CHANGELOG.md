@@ -4,6 +4,14 @@ All notable changes to tokendraw are recorded in this file. The format is
 based on Keep a Changelog 1.1.0 (https://keepachangelog.com/en/1.1.0/),
 and tokendraw follows Semantic Versioning (https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Data version 2026-12-14. Estimates for `gpt-6.3-astra` now use its
+  list price for the energy of the model's weights. This also applies
+  to earlier calls when you run a new report.
+
 ## [0.4.1] - 2026-12-08
 
 ### Fixed

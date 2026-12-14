@@ -6,7 +6,7 @@
 # tool default with a range, S spend-based.
 
 # The date of the last change to any shipped data file.
-id = "2026-11-28"
+id = "2026-12-14"
 
 # Values last reviewed longer ago than this are flagged as stale.
 review_interval_days = 90
@@ -155,7 +155,7 @@ accessed = 2026-10-06
 title = "OpenAI API models (served through OpenAI's API; weights published only for gpt-oss)"
 url = "https://developers.openai.com/api/docs/models"
 publisher = "OpenAI"
-accessed = 2026-10-06
+accessed = 2026-12-14
 
 [sources.hf-gpt-oss]
 title = "openai/gpt-oss-120b weights, Apache 2.0"
@@ -222,8 +222,8 @@ sha256 = "0f6deb28aacef431995b73e5eb024c86823df8189750045a86f9846e2dcaa2df"
 title = "OpenAI API pricing"
 url = "https://developers.openai.com/api/docs/pricing.md"
 publisher = "OpenAI"
-accessed = 2026-11-28
-sha256 = "6ebbb366b72d25dbe6e77bd24ad09e5063f4872589b81b5a77b1b172d68da8d7"
+accessed = 2026-12-14
+sha256 = "4900a3c68fd9a80d798fb640ed4489b2e074908aa25f9ff350d85c4ed13f620b"
 
 [sources.google-pricing]
 title = "Gemini Developer API pricing"
