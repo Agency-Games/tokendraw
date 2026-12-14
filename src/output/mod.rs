@@ -433,6 +433,10 @@ fn write_records(out: &mut impl Write, data: &Data) -> io::Result<()> {
         for (name, factor) in rows {
             writeln!(out, "  {name:<20}{}", factor_values(factor))?;
         }
+        if let Some((a_m, l_m)) = set.memory() {
+            writeln!(out, "  {:<20}{}", "a_m, uJ per pair", factor_values(a_m))?;
+            writeln!(out, "  {:<20}{}", "l_m, tokens", factor_values(l_m))?;
+        }
     }
     write_prices(out, data)?;
     writeln!(out)?;

@@ -32,6 +32,7 @@ fn usage(client: &str, provider: &str, model: &str, sums: [f64; 6]) -> Usage {
         estimated_output: Tokens(0),
         estimated_input: Tokens(0),
         without_fixed: WithoutFixed::default(),
+        memory_pairs: [0.0; 5],
     }
 }
 
@@ -248,6 +249,55 @@ fn one_call_worked_by_hand() -> Result<(), Error> {
     Ok(())
 }
 
+// The call above with a memory term of 1 / 2 / 3 / 4 / 5 uJ per pair above
+// 1,250 tokens: its output sees 100,000 + 1,000 + 250 = 101,250 tokens, so
+// 500 x 100,000 = 50,000,000 pairs, 150 J of node energy in the base case,
+// times 1.12 and 1.115: 187.32 J more. A set without the term ignores the
+// pairs.
+#[test]
+fn the_memory_term_charges_the_pairs_beyond_its_threshold() -> Result<(), Error> {
+    let mut data = hand_data()?;
+    let mut call = usage(
+        "claude-code",
+        "anthropic",
+        "claude-sonnet-4-5",
+        [1.0, 100_000.0, 1_000.0, 500.0, 100_500_000.0, 50_625_000.0],
+    );
+    call.memory_pairs = [50_000_000.0; 5];
+    let near = |actual: f64, expected: f64| (actual - expected).abs() < 1e-8;
+    let a_m = data
+        .parameter_sets
+        .get_mut("frontier")
+        .and_then(|frontier| frontier.a_m_uj_per_pair.as_mut());
+    assert!(a_m.is_some(), "the shipped frontier set has a memory term");
+    if let Some(a_m) = a_m {
+        [
+            a_m.lower_bound,
+            a_m.low_case,
+            a_m.base_case,
+            a_m.high_case,
+            a_m.upper_bound,
+        ] = [1.0, 2.0, 3.0, 4.0, 5.0];
+    }
+    let estimate = l1(&data, std::slice::from_ref(&call));
+    assert!(near(
+        estimate.energy.base_case.0,
+        (2_678.051_6 + 187.32) / 3600.0
+    ));
+    assert!(near(estimate.breakdown.memory_terms.0, 187.32 / 3600.0));
+    assert!(near(
+        estimate.breakdown.context_terms.0,
+        1_803.891_6 / 3600.0
+    ));
+    if let Some(frontier) = data.parameter_sets.get_mut("frontier") {
+        frontier.a_m_uj_per_pair = None;
+    }
+    let without = l1(&data, &[call]);
+    assert!(near(without.energy.base_case.0, 2_678.051_6 / 3600.0));
+    assert!(near(without.breakdown.memory_terms.0, 0.0));
+    Ok(())
+}
+
 // The call above has context terms of 402 + 1,012.5 + 30 = 1,444.5 J of
 // node energy, times 1.12 and 1.115: 1,803.8916 J of its 2,678.0516 J.
 #[test]
@@ -453,7 +503,11 @@ fn labelled_m() -> Result<Data, Error> {
             &mut set.b_out_j_per_token,
             &mut set.c0_mj_per_cached_token,
             &mut set.idle,
-        ] {
+        ]
+        .into_iter()
+        .chain(set.a_m_uj_per_pair.as_mut())
+        .chain(set.l_m_tokens.as_mut())
+        {
             factor.label = Label::M;
         }
     }

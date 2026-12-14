@@ -26,12 +26,27 @@
 #
 # `kv_bytes` is 2 (BF16) where a model's documentation does not state the
 # format of its key-value cache.
+#
+# `weight_gb` is a model's serving weight bytes: the size of the safetensors
+# files of its Hugging Face repository (source hf-weight-sizes), or one byte
+# per parameter for a model published only at 16 bits, as large models are
+# commonly served at 8 bits. Repository commits read: DeepSeek-V4-Pro
+# b5968e9190ef, DeepSeek-V4.1-Flash 314113f8a7da, GLM-5.3 ba32f8c19c87,
+# Kimi-K3 0352df43ab9a, gpt-oss-120b b5c939de8f75, Qwen3.5-397B-A17B
+# 8472618112ab (16-bit, 403.4 billion parameters), Qwen3.8-2.4T-A95B
+# 4f885e51d6bb (16-bit, 2,446.2 billion), Llama-3.3-70B-Instruct
+# 6f6073b42301 (16-bit, 70.55 billion), MiniMax-M3 8f11016727d9 (16-bit,
+# 427.0 billion), MiMo-V2.6-Flash-RL 9ab15d2b55a7. The Llama 3.1 405B
+# reference: 405 billion parameters at 8 bits.
 
 # Node energy of attention work at load on each scenario of
 # price-calibration.toml's hardware factors: energy per attention FLOP at
 # 16-bit precision (8-bit counts half, 4-bit a quarter), per byte read from
 # accelerator memory in memory-bound decode, and per byte of a cached
-# token's key-value entries reloaded from host memory once per call.
+# token's key-value entries reloaded from host memory once per call, and for
+# the memory term the accelerator memory per GPU and the fixed work of a
+# decode step besides reading the weights, in GB of weight reads that cost
+# the same.
 [hardware]
 sources = ["mlenergy-v3", "flashmla"]
 basis = "Whole-node power divided by achieved throughput. Per FLOP: an H100 or H800 node draws about 7.5 to 8 kW over 8 x about 600 TFLOPS achieved, about 1.6 pJ; a B200 node about 11 to 12 kW over 8 x about 1,350 TFLOPS (FlashMLA sparse prefill on B200), about 1.05 pJ; FP8 attention on Blackwell about 0.5 pJ. Per byte: node power over 80 percent of peak memory bandwidth, H100 3.35 TB/s at about 7.75 kW per 8 GPUs (360 pJ), B200 8 TB/s at about 11.5 kW (225 pJ), GB200-class 150 pJ; about 30 uJ per pair of an output token and a context token for Qwen3-32B on B200 in the ML.ENERGY Leaderboard v3.0 is consistent with them. Reload: host memory read and PCIe transfer, 0.1 to 0.3 nJ per byte."
@@ -41,18 +56,64 @@ description = "GB200-class, FP8 attention"
 e_flop_pj = 0.5
 e_byte_pj = 150
 reload_nj_per_byte = 0.1
+hbm_gb = 186
+fixed_gb = 20
 
 [hardware.base]
 description = "B200, 16-bit attention"
 e_flop_pj = 1.05
 e_byte_pj = 225
 reload_nj_per_byte = 0.2
+hbm_gb = 180
+fixed_gb = 20
 
 [hardware.high]
 description = "H100 or H800"
 e_flop_pj = 1.6
 e_byte_pj = 360
 reload_nj_per_byte = 0.3
+hbm_gb = 80
+fixed_gb = 12
+
+# How a replica holds its weights and key-value cache, for the memory term
+# a_m and its threshold l_m.
+[memory]
+sources = ["deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "Memory per GPU: GB200 NVL72 13.4 TB over 72 GPUs, DGX B200 1,440 GB over 8, H100 SXM 80 GB. A serving engine allocates 90 percent of it (vLLM's default). A replica spans the fewest 8-GPU nodes that keep weights to half of the memory. Other fixed work per step: the intercept over the slope of fixed decode-step energy per GPU against weight bytes per GPU across the concurrency sweeps of the ML.ENERGY Leaderboard v3.0 data, 20 GB on B200 and 12 GB on H100, a loose fit. Reference batch: DeepSeek's fleet decoded 14,800 output tokens per second per 8-GPU H800 node at 20 to 22 tokens per second per sequence, 84 to 92 sequences per GPU, 88.1 taken."
+usable_share = 0.9
+max_weight_share = 0.5
+gpus_per_node = 8
+reference_batch = 88.1
+
+[sources.hf-weight-sizes]
+title = "Hugging Face model API with file sizes (safetensors files and parameter counts of each open-weight repository listed here)"
+url = "https://huggingface.co/docs/hub/api"
+publisher = "Hugging Face"
+accessed = 2026-12-15
+
+[sources.nvidia-gb200-nvl72]
+title = "NVIDIA GB200 NVL72 (13.4 TB of HBM3E over 72 Blackwell GPUs)"
+url = "https://www.nvidia.com/en-us/data-center/gb200-nvl72/"
+publisher = "NVIDIA"
+accessed = 2026-12-15
+
+[sources.nvidia-dgx-b200]
+title = "NVIDIA DGX B200 (8 Blackwell GPUs, 1,440 GB of GPU memory in total)"
+url = "https://www.nvidia.com/en-us/data-center/dgx-b200/"
+publisher = "NVIDIA"
+accessed = 2026-12-15
+
+[sources.nvidia-h100]
+title = "NVIDIA H100 Tensor Core GPU (H100 SXM, 80 GB of GPU memory)"
+url = "https://www.nvidia.com/en-us/data-center/h100/"
+publisher = "NVIDIA"
+accessed = 2026-12-15
+
+[sources.mlenergy-v3-data]
+title = "ML.ENERGY Leaderboard v3.0 task data (lm-arena-chat, gpqa and sourcegraph-fim concurrency sweeps)"
+url = "https://github.com/ml-energy/leaderboard/tree/2bdd0070186956688e1f842dc28077980fe64013/public/data/tasks"
+publisher = "ML.ENERGY"
+accessed = 2026-12-14
 
 [sources.flashmla]
 title = "FlashMLA: efficient multi-head latent attention kernels (sparse prefill on B200 up to 1,350 TFLOPS)"
@@ -74,6 +135,7 @@ basis = "No lab discloses the attention design of its closed models, so this ass
 [[frontier.reference]]
 id = "llama-3.1-405b"
 name = "Llama 3.1 405B"
+weight_gb = 405
 sources = ["llama-3-herd", "deepseek-v3-hardware"]
 basis = "126 full grouped-query attention layers, 128 query heads, 8 key-value heads, head width 128; dense. KV in BF16, 516,096 bytes per token."
 
@@ -91,6 +153,7 @@ kv_bytes = 2
 id = "deepseek-v4-pro"
 name = "DeepSeek V4 Pro"
 hf_repo = "deepseek-ai/DeepSeek-V4-Pro"
+weight_gb = 864.7
 sources = ["config-deepseek-v4-pro", "card-deepseek-v4-pro"]
 basis = "61 layers: 30 Compressed Sparse Attention layers (compression ratio 4, lightning indexer top-k 1,024) and 31 Heavily Compressed Attention layers (ratio 128, dense over the compressed entries), each with a 128-token sliding branch; 128 query heads over one shared 512-wide key-value vector, stored in FP8 with BF16 rotary dimensions (448 + 64 x 2 = 576 bytes per entry); FP4 indexer, 64 heads x 128. The multi-token prediction layer and hyper-connections are not counted."
 
@@ -123,6 +186,7 @@ window = 128
 id = "deepseek-v4.1-flash"
 name = "DeepSeek V4.1 Flash"
 hf_repo = "deepseek-ai/DeepSeek-V4.1-Flash"
+weight_gb = 510.3
 sources = ["config-deepseek-v4-1-flash", "card-deepseek-v4-1-flash"]
 basis = "40 layers: layers 0 and 1 sliding only (window 128); 18 encoder layers with compression ratio 2 and 20 decoder layers uncompressed, all with top-k 512 and the 128-token sliding branch; 64 query heads over one shared 512-wide key-value vector; global KV cache 890 bytes per token over the model, FP4 with E4M3 scales (taken as 890 / 38 = 23.4 bytes per entry per layer); indexer 32 heads x 128 at FP4 in the 8 index-source layers. Not modelled: the Reuse and Reindex modes, the encoder-decoder prefill shortcut and Engram memory, which overstates prefill attention."
 
@@ -168,6 +232,7 @@ index_layers = 5
 id = "glm-5.3"
 name = "GLM 5.3"
 hf_repo = "zai-org/GLM-5.3"
+weight_gb = 755.6
 sources = ["config-glm-5-3"]
 basis = "78 multi-head latent attention layers, 64 heads, latent 512, rotary 64, key and value widths 256; sparse attention with top-k 2,048 in every layer; indexer 32 heads x 128 computed in 21 layers and shared by the others, at FP8 as in DeepSeek-V3.2 (not stated for GLM). KV format not documented: BF16."
 
@@ -191,6 +256,7 @@ index_layers = 21
 id = "kimi-k3"
 name = "Kimi K3"
 hf_repo = "moonshotai/Kimi-K3"
+weight_gb = 1560.9
 sources = ["config-kimi-k3"]
 basis = "24 gated multi-head latent attention layers (96 heads, latent 512, rotary 64, key width 192, value width 128) and 69 Kimi Delta Attention layers (96 heads x 128 x 128 state). KV format not documented: BF16; the state's precision is not stated: FP32, as Qwen's Gated DeltaNet."
 
@@ -218,6 +284,7 @@ state_bytes = 4
 id = "gpt-oss-120b"
 name = "gpt-oss-120b"
 hf_repo = "openai/gpt-oss-120b"
+weight_gb = 65.2
 sources = ["config-gpt-oss-120b"]
 basis = "36 layers alternating sliding (window 128) and full attention; 64 query heads, 8 key-value heads, head width 64. KV format not documented: BF16."
 
@@ -246,6 +313,7 @@ window = 128
 id = "qwen3.5-397b-a17b"
 name = "Qwen3.5-397B-A17B"
 hf_repo = "Qwen/Qwen3.5-397B-A17B"
+weight_gb = 403.4
 sources = ["config-qwen3-5-397b-a17b"]
 basis = "15 gated full-attention layers (32 query heads, 2 key-value heads, head width 256) and 45 Gated DeltaNet layers (64 value heads x 128 x 128 state, FP32 per mamba_ssm_dtype). KV format not documented: BF16."
 
@@ -272,6 +340,7 @@ state_bytes = 4
 id = "qwen3.8-2.4t-a95b"
 name = "Qwen3.8-2.4T-A95B"
 hf_repo = "Qwen/Qwen3.8-2.4T-A95B"
+weight_gb = 2446.2
 sources = ["config-qwen3-8-2-4t-a95b"]
 basis = "23 gated full-attention layers (64 query heads, 4 key-value heads, head width 256) and 69 Gated DeltaNet layers (128 value heads x 128 x 128 state); the state's precision is not stated: FP32, as Qwen3.5. KV format not documented: BF16."
 
@@ -298,6 +367,7 @@ state_bytes = 4
 id = "llama-3.3-70b-instruct"
 name = "Llama 3.3 70B Instruct"
 hf_repo = "meta-llama/Llama-3.3-70B-Instruct"
+weight_gb = 70.55
 sources = ["config-llama-3-3-70b-instruct"]
 basis = "80 full grouped-query attention layers, 64 query heads, 8 key-value heads, head width 128; dense. KV in BF16."
 
@@ -315,6 +385,7 @@ kv_bytes = 2
 id = "minimax-m3"
 name = "MiniMax M3"
 hf_repo = "MiniMaxAI/MiniMax-M3"
+weight_gb = 427.0
 sources = ["config-minimax-m3"]
 basis = "60 grouped-query attention layers, 64 query heads, 4 key-value heads, head width 128; layers 3 to 59 use MiniMax Sparse Attention, 16 blocks of 128 tokens plus the local block (taken as top-k 2,048 and a 128-token window), with an index branch of 4 heads x 128 (precision not stated: BF16) scoring every token. KV format not documented: BF16."
 
@@ -348,6 +419,7 @@ index_layers = 57
 id = "mimo-v2.6-flash"
 name = "MiMo V2.6 Flash"
 hf_repo = "XiaomiMiMo/MiMo-V2.6-Flash-RL"
+weight_gb = 172.9
 sources = ["config-mimo-v2-6-flash"]
 basis = "9 global layers (64 query heads, 4 key-value heads, key width 192, value width 128) and 39 sliding layers (window 128, 64 query heads, 8 key-value heads, same widths). KV format not documented: BF16."
 

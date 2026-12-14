@@ -1158,3 +1158,21 @@ fn an_action_for_an_unknown_finding_or_without_steps_is_refused() {
     let unsourced = AGENT_ACTION_TOML.replace("[\"study\"]", "[\"nowhere\"]");
     assert!(problem(shipped.load(&[("a.toml", &unsourced)])).contains("nowhere"));
 }
+
+#[test]
+fn a_memory_term_needs_both_factors_and_a_threshold_that_falls() {
+    let set = parameter_set("memory", "1 1 1 1 1");
+    let a_m = format!("[parameter_set.a_m_uj_per_pair]\n{}", factor("1 2 3 4 5"));
+    let l_m = |values: &str| format!("[parameter_set.l_m_tokens]\n{}", factor(values));
+    let load = |text: String| Shipped::new().load(&[("a.toml", &text)]);
+    assert!(
+        problem(load(format!("{set}{a_m}")))
+            .contains("needs both a_m_uj_per_pair and l_m_tokens, or neither")
+    );
+    assert!(
+        problem(load(format!("{set}{a_m}{}", l_m("1 2 3 4 5"))))
+            .contains("l_m_tokens needs finite values of at least 0 that fall")
+    );
+    let data = load(format!("{set}{a_m}{}", l_m("5 4 3 2 1")));
+    assert!(data.is_ok_and(|data| data.parameter_sets["memory"].memory().is_some()));
+}

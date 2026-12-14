@@ -916,6 +916,22 @@ fn usage_sums_the_pairs_of_each_call_not_the_product_of_sums() -> TestResult {
     // 1 x (0 + 1 + 1 / 2) = 1.5.
     assert!((usage[1].prefill_pairs - 0.5).abs() < 1e-9);
     assert!((usage[1].decode_pairs - 1.5).abs() < 1e-9);
+    assert_eq!(first.memory_pairs, [0.0; 5]);
+    // Per call beyond each threshold: r1's output sees 1,011 tokens on
+    // average, r2's 120. At 100: 2 x 911 + 20 x 20 = 2,222. A model the
+    // thresholds do not name, and a quote in a name, add nothing.
+    let split = Split {
+        memory: [
+            ("m".to_owned(), [0.0, 100.0, 1011.0, 1e9, 0.0]),
+            ("it's".to_owned(), [0.0; 5]),
+        ]
+        .into(),
+        ..Split::default()
+    };
+    let usage = ledger.usage(None, None, None, &split)?;
+    assert_eq!(usage[0].memory_pairs, [4_422.0, 2_222.0, 0.0, 0.0, 4_422.0]);
+    assert_eq!(usage[1].memory_pairs, [0.0; 5]);
+    assert_eq!(ledger.models()?, ["m", "other"]);
     let later = ledger.usage(
         Some("2026-09-02T00:00:00Z".parse()?),
         None,
@@ -955,6 +971,7 @@ fn usage_splits_calls_by_role_and_by_cache_reads_above_a_threshold() -> TestResu
     let split = Split {
         cached_above: Some(100),
         fixed: false,
+        ..Split::default()
     };
     let rows: Vec<(String, bool, u64)> = ledger
         .usage(None, None, None, &split)?
@@ -1456,6 +1473,7 @@ fn a_compaction_counts_above_the_cached_threshold_with_its_estimated_cache_read(
     let split = Split {
         cached_above: Some(200_000),
         fixed: false,
+        ..Split::default()
     };
     // The 400,000-token compaction reads an estimated 300,000 cached
     // tokens; the call before it read none, as its log records.
@@ -1847,6 +1865,7 @@ fn a_range_that_begins_within_a_session_finds_the_context_it_started_with() -> T
     let split = Split {
         cached_above: None,
         fixed: true,
+        ..Split::default()
     };
     let since: jiff::Timestamp = "2026-09-01T10:04:30Z".parse()?;
     let usage = ledger.usage(Some(since), None, None, &split)?;

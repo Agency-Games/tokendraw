@@ -6,7 +6,7 @@
 [[parameter_set]]
 id = "deepseek-v4-pro"
 description = "DeepSeek V4 Pro (deepseek-ai/DeepSeek-V4-Pro) from its published configuration: 61 layers: 30 Compressed Sparse Attention layers (compression ratio 4, lightning indexer top-k 1,024) and 31 Heavily Compressed Attention layers (ratio 128, dense over the compressed entries), each with a 128-token sliding branch; 128 query heads over one shared 512-wide key-value vector, stored in FP8 with BF16 rotary dimensions (448 + 64 x 2 = 576 bytes per entry); FP4 indexer, 64 heads x 128. The multi-token prediction layer and hyper-connections are not counted."
-reviewed = 2026-10-08
+reviewed = 2026-12-15
 
 [parameter_set.a_p_uj_per_pair]
 lower_bound = 0.04710399999999999
@@ -58,6 +58,26 @@ label = "D"
 sources = ["config-deepseek-v4-pro", "card-deepseek-v4-pro", "mlenergy-v3", "flashmla"]
 basis = "Reloading the 4460 bytes of key-value entries a cached token holds over all layers (compressed entries over their ratio) from host memory once per call at 0.1 / 0.2 / 0.3 nJ per byte. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
 
+[parameter_set.a_m_uj_per_pair]
+lower_bound = 0.4839685987208469
+low_case = 0.4839685987208469
+base_case = 0.7622652528512708
+high_case = 2.374324329896907
+upper_bound = 2.374324329896907
+label = "D"
+sources = ["config-deepseek-v4-pro", "card-deepseek-v4-pro", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "Decode steps displaced by the context a sequence holds when accelerator memory caps the batch, per pair of an output token and an earlier token above l_m: the fixed work of a step (reading the weights and 20 / 20 / 12 GB of other fixed work at the scenario's energy per byte, on 186 / 180 / 80 GB of memory per GPU) times the share of a GPU's cache memory one context token holds. Base scenario: 4940 bytes per context token and 4.5 MB per sequence, 54.0 GB of weights and 108.0 GB left for the cache per GPU on 16 GPUs, 0.7623 uJ. Bounds, low case and high case: the low and the high scenario; base case: the base scenario. Memory per GPU: GB200 NVL72 13.4 TB over 72 GPUs, DGX B200 1,440 GB over 8, H100 SXM 80 GB. A serving engine allocates 90 percent of it (vLLM's default). A replica spans the fewest 8-GPU nodes that keep weights to half of the memory. Other fixed work per step: the intercept over the slope of fixed decode-step energy per GPU against weight bytes per GPU across the concurrency sweeps of the ML.ENERGY Leaderboard v3.0 data, 20 GB on B200 and 12 GB on H100, a loose fit. Reference batch: DeepSeek's fleet decoded 14,800 output tokens per second per 8-GPU H800 node at 20 to 22 tokens per second per sequence, 84 to 92 sequences per GPU, 88.1 taken."
+
+[parameter_set.l_m_tokens]
+lower_bound = 259576.81212868678
+low_case = 259576.81212868678
+base_case = 247167.86707170383
+high_case = 81748.77812342819
+upper_bound = 81748.77812342819
+label = "D"
+sources = ["config-deepseek-v4-pro", "card-deepseek-v4-pro", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "The context below which 88.1 sequences per GPU, the batch at which b_out is taken, still fit in the memory left for the cache, so that b_out already holds the fixed work of a step: 247168 tokens base case. Falls as a_m rises. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
+
 [parameter_set.idle]
 lower_bound = 1.0
 low_case = 1.0
@@ -71,7 +91,7 @@ basis = "Serving energy including reserved and idle capacity, divided by the ene
 [[parameter_set]]
 id = "deepseek-v4.1-flash"
 description = "DeepSeek V4.1 Flash (deepseek-ai/DeepSeek-V4.1-Flash) from its published configuration: 40 layers: layers 0 and 1 sliding only (window 128); 18 encoder layers with compression ratio 2 and 20 decoder layers uncompressed, all with top-k 512 and the 128-token sliding branch; 64 query heads over one shared 512-wide key-value vector; global KV cache 890 bytes per token over the model, FP4 with E4M3 scales (taken as 890 / 38 = 23.4 bytes per entry per layer); indexer 32 heads x 128 at FP4 in the 8 index-source layers. Not modelled: the Reuse and Reindex modes, the encoder-decoder prefill shortcut and Engram memory, which overstates prefill attention."
-reviewed = 2026-10-08
+reviewed = 2026-12-15
 
 [parameter_set.a_p_uj_per_pair]
 lower_bound = 0.0066560000000000005
@@ -123,6 +143,26 @@ label = "D"
 sources = ["config-deepseek-v4-1-flash", "card-deepseek-v4-1-flash", "mlenergy-v3", "flashmla"]
 basis = "Reloading the 1703 bytes of key-value entries a cached token holds over all layers (compressed entries over their ratio) from host memory once per call at 0.1 / 0.2 / 0.3 nJ per byte. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
 
+[parameter_set.a_m_uj_per_pair]
+lower_bound = 0.13277422728917843
+low_case = 0.13277422728917843
+base_case = 0.2101117926689576
+high_case = 0.4312693295932678
+upper_bound = 0.4312693295932678
+label = "D"
+sources = ["config-deepseek-v4-1-flash", "card-deepseek-v4-1-flash", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "Decode steps displaced by the context a sequence holds when accelerator memory caps the batch, per pair of an output token and an earlier token above l_m: the fixed work of a step (reading the weights and 20 / 20 / 12 GB of other fixed work at the scenario's energy per byte, on 186 / 180 / 80 GB of memory per GPU) times the share of a GPU's cache memory one context token holds. Base scenario: 1095 bytes per context token and 0.2 MB per sequence, 63.8 GB of weights and 98.2 GB left for the cache per GPU on 8 GPUs, 0.2101 uJ. Bounds, low case and high case: the low and the high scenario; base case: the base scenario. Memory per GPU: GB200 NVL72 13.4 TB over 72 GPUs, DGX B200 1,440 GB over 8, H100 SXM 80 GB. A serving engine allocates 90 percent of it (vLLM's default). A replica spans the fewest 8-GPU nodes that keep weights to half of the memory. Other fixed work per step: the intercept over the slope of fixed decode-step energy per GPU against weight bytes per GPU across the concurrency sweeps of the ML.ENERGY Leaderboard v3.0 data, 20 GB on B200 and 12 GB on H100, a loose fit. Reference batch: DeepSeek's fleet decoded 14,800 output tokens per second per 8-GPU H800 node at 20 to 22 tokens per second per sequence, 84 to 92 sequences per GPU, 88.1 taken."
+
+[parameter_set.l_m_tokens]
+lower_bound = 1074267.6178428705
+low_case = 1074267.6178428705
+base_case = 1018270.9212331803
+high_case = 415723.1337559909
+upper_bound = 415723.1337559909
+label = "D"
+sources = ["config-deepseek-v4-1-flash", "card-deepseek-v4-1-flash", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "The context below which 88.1 sequences per GPU, the batch at which b_out is taken, still fit in the memory left for the cache, so that b_out already holds the fixed work of a step: 1018271 tokens base case. Falls as a_m rises. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
+
 [parameter_set.idle]
 lower_bound = 1.0
 low_case = 1.0
@@ -136,7 +176,7 @@ basis = "Serving energy including reserved and idle capacity, divided by the ene
 [[parameter_set]]
 id = "glm-5.3"
 description = "GLM 5.3 (zai-org/GLM-5.3) from its published configuration: 78 multi-head latent attention layers, 64 heads, latent 512, rotary 64, key and value widths 256; sparse attention with top-k 2,048 in every layer; indexer 32 heads x 128 computed in 21 layers and shared by the others, at FP8 as in DeepSeek-V3.2 (not stated for GLM). KV format not documented: BF16."
-reviewed = 2026-10-08
+reviewed = 2026-12-15
 
 [parameter_set.a_p_uj_per_pair]
 lower_bound = 0.043008
@@ -188,6 +228,26 @@ label = "D"
 sources = ["config-glm-5-3", "mlenergy-v3", "flashmla"]
 basis = "Reloading the 89856 bytes of key-value entries a cached token holds over all layers (compressed entries over their ratio) from host memory once per call at 0.1 / 0.2 / 0.3 nJ per byte. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
 
+[parameter_set.a_m_uj_per_pair]
+lower_bound = 7.765263657166633
+low_case = 7.765263657166633
+base_case = 12.19591235025049
+high_case = 35.755255680789794
+upper_bound = 35.755255680789794
+label = "D"
+sources = ["config-glm-5-3", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "Decode steps displaced by the context a sequence holds when accelerator memory caps the batch, per pair of an output token and an earlier token above l_m: the fixed work of a step (reading the weights and 20 / 20 / 12 GB of other fixed work at the scenario's energy per byte, on 186 / 180 / 80 GB of memory per GPU) times the share of a GPU's cache memory one context token holds. Base scenario: 92544 bytes per context token, 47.2 GB of weights and 114.8 GB left for the cache per GPU on 16 GPUs, 12.1959 uJ. Bounds, low case and high case: the low and the high scenario; base case: the base scenario. Memory per GPU: GB200 NVL72 13.4 TB over 72 GPUs, DGX B200 1,440 GB over 8, H100 SXM 80 GB. A serving engine allocates 90 percent of it (vLLM's default). A replica spans the fewest 8-GPU nodes that keep weights to half of the memory. Other fixed work per step: the intercept over the slope of fixed decode-step energy per GPU against weight bytes per GPU across the concurrency sweeps of the ML.ENERGY Leaderboard v3.0 data, 20 GB on B200 and 12 GB on H100, a loose fit. Reference batch: DeepSeek's fleet decoded 14,800 output tokens per second per 8-GPU H800 node at 20 to 22 tokens per second per sequence, 84 to 92 sequences per GPU, 88.1 taken."
+
+[parameter_set.l_m_tokens]
+lower_bound = 14739.744498503052
+low_case = 14739.744498503052
+base_case = 14077.421883217707
+high_case = 4969.4638202428305
+upper_bound = 4969.4638202428305
+label = "D"
+sources = ["config-glm-5-3", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "The context below which 88.1 sequences per GPU, the batch at which b_out is taken, still fit in the memory left for the cache, so that b_out already holds the fixed work of a step: 14077 tokens base case. Falls as a_m rises. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
+
 [parameter_set.idle]
 lower_bound = 1.0
 low_case = 1.0
@@ -201,7 +261,7 @@ basis = "Serving energy including reserved and idle capacity, divided by the ene
 [[parameter_set]]
 id = "kimi-k3"
 description = "Kimi K3 (moonshotai/Kimi-K3) from its published configuration: 24 gated multi-head latent attention layers (96 heads, latent 512, rotary 64, key width 192, value width 128) and 69 Kimi Delta Attention layers (96 heads x 128 x 128 state). KV format not documented: BF16; the state's precision is not stated: FP32, as Qwen's Gated DeltaNet."
-reviewed = 2026-10-08
+reviewed = 2026-12-15
 
 [parameter_set.a_p_uj_per_pair]
 lower_bound = 0.73728
@@ -253,6 +313,26 @@ label = "D"
 sources = ["config-kimi-k3", "mlenergy-v3", "flashmla"]
 basis = "Reloading the 27648 bytes of key-value entries a cached token holds over all layers (compressed entries over their ratio) from host memory once per call at 0.1 / 0.2 / 0.3 nJ per byte, and expanding each cached latent into keys and values once per call. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
 
+[parameter_set.a_m_uj_per_pair]
+lower_bound = 3.4452804493833193
+low_case = 3.4452804493833193
+base_case = 5.455730617506768
+high_case = 15.399627891744368
+upper_bound = 15.399627891744368
+label = "D"
+sources = ["config-kimi-k3", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "Decode steps displaced by the context a sequence holds when accelerator memory caps the batch, per pair of an output token and an earlier token above l_m: the fixed work of a step (reading the weights and 20 / 20 / 12 GB of other fixed work at the scenario's energy per byte, on 186 / 180 / 80 GB of memory per GPU) times the share of a GPU's cache memory one context token holds. Base scenario: 27648 bytes per context token and 434.1 MB per sequence, 65.0 GB of weights and 97.0 GB left for the cache per GPU on 24 GPUs, 5.4557 uJ. Bounds, low case and high case: the low and the high scenario; base case: the base scenario. Memory per GPU: GB200 NVL72 13.4 TB over 72 GPUs, DGX B200 1,440 GB over 8, H100 SXM 80 GB. A serving engine allocates 90 percent of it (vLLM's default). A replica spans the fewest 8-GPU nodes that keep weights to half of the memory. Other fixed work per step: the intercept over the slope of fixed decode-step energy per GPU against weight bytes per GPU across the concurrency sweeps of the ML.ENERGY Leaderboard v3.0 data, 20 GB on B200 and 12 GB on H100, a loose fit. Reference batch: DeepSeek's fleet decoded 14,800 output tokens per second per 8-GPU H800 node at 20 to 22 tokens per second per sequence, 84 to 92 sequences per GPU, 88.1 taken."
+
+[parameter_set.l_m_tokens]
+lower_bound = 26323.04086528356
+low_case = 26323.04086528356
+base_case = 24106.099889120112
+high_case = 0.0
+upper_bound = 0.0
+label = "D"
+sources = ["config-kimi-k3", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "The context below which 88.1 sequences per GPU, the batch at which b_out is taken, still fit in the memory left for the cache, so that b_out already holds the fixed work of a step: 24106 tokens base case. Falls as a_m rises. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
+
 [parameter_set.idle]
 lower_bound = 1.0
 low_case = 1.0
@@ -266,7 +346,7 @@ basis = "Serving energy including reserved and idle capacity, divided by the ene
 [[parameter_set]]
 id = "gpt-oss-120b"
 description = "gpt-oss-120b (openai/gpt-oss-120b) from its published configuration: 36 layers alternating sliding (window 128) and full attention; 64 query heads, 8 key-value heads, head width 64. KV format not documented: BF16."
-reviewed = 2026-10-08
+reviewed = 2026-12-15
 
 [parameter_set.a_p_uj_per_pair]
 lower_bound = 0.147456
@@ -318,6 +398,26 @@ label = "D"
 sources = ["config-gpt-oss-120b", "mlenergy-v3", "flashmla"]
 basis = "Reloading the 73728 bytes of key-value entries a cached token holds over all layers (compressed entries over their ratio) from host memory once per call at 0.1 / 0.2 / 0.3 nJ per byte. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
 
+[parameter_set.a_m_uj_per_pair]
+lower_bound = 0.9774457770800627
+low_case = 0.9774457770800627
+base_case = 1.5176298992525188
+high_case = 4.188119906029757
+upper_bound = 4.188119906029757
+label = "D"
+sources = ["config-gpt-oss-120b", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "Decode steps displaced by the context a sequence holds when accelerator memory caps the batch, per pair of an output token and an earlier token above l_m: the fixed work of a step (reading the weights and 20 / 20 / 12 GB of other fixed work at the scenario's energy per byte, on 186 / 180 / 80 GB of memory per GPU) times the share of a GPU's cache memory one context token holds. Base scenario: 36864 bytes per context token and 4.7 MB per sequence, 8.2 GB of weights and 153.8 GB left for the cache per GPU on 8 GPUs, 1.5176 uJ. Bounds, low case and high case: the low and the high scenario; base case: the base scenario. Memory per GPU: GB200 NVL72 13.4 TB over 72 GPUs, DGX B200 1,440 GB over 8, H100 SXM 80 GB. A serving engine allocates 90 percent of it (vLLM's default). A replica spans the fewest 8-GPU nodes that keep weights to half of the memory. Other fixed work per step: the intercept over the slope of fixed decode-step energy per GPU against weight bytes per GPU across the concurrency sweeps of the ML.ENERGY Leaderboard v3.0 data, 20 GB on B200 and 12 GB on H100, a loose fit. Reference batch: DeepSeek's fleet decoded 14,800 output tokens per second per 8-GPU H800 node at 20 to 22 tokens per second per sequence, 84 to 92 sequences per GPU, 88.1 taken."
+
+[parameter_set.l_m_tokens]
+lower_bound = 48906.42367417077
+low_case = 48906.42367417077
+base_case = 47243.717942048184
+high_case = 19531.955740005047
+upper_bound = 19531.955740005047
+label = "D"
+sources = ["config-gpt-oss-120b", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "The context below which 88.1 sequences per GPU, the batch at which b_out is taken, still fit in the memory left for the cache, so that b_out already holds the fixed work of a step: 47244 tokens base case. Falls as a_m rises. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
+
 [parameter_set.idle]
 lower_bound = 1.0
 low_case = 1.0
@@ -331,7 +431,7 @@ basis = "Serving energy including reserved and idle capacity, divided by the ene
 [[parameter_set]]
 id = "qwen3.5-397b-a17b"
 description = "Qwen3.5-397B-A17B (Qwen/Qwen3.5-397B-A17B) from its published configuration: 15 gated full-attention layers (32 query heads, 2 key-value heads, head width 256) and 45 Gated DeltaNet layers (64 value heads x 128 x 128 state, FP32 per mamba_ssm_dtype). KV format not documented: BF16."
-reviewed = 2026-10-08
+reviewed = 2026-12-15
 
 [parameter_set.a_p_uj_per_pair]
 lower_bound = 0.24576
@@ -383,6 +483,26 @@ label = "D"
 sources = ["config-qwen3-5-397b-a17b", "mlenergy-v3", "flashmla"]
 basis = "Reloading the 30720 bytes of key-value entries a cached token holds over all layers (compressed entries over their ratio) from host memory once per call at 0.1 / 0.2 / 0.3 nJ per byte. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
 
+[parameter_set.a_m_uj_per_pair]
+lower_bound = 2.7742543278478307
+low_case = 2.7742543278478307
+base_case = 4.362783777727985
+high_case = 8.795949345444829
+upper_bound = 8.795949345444829
+label = "D"
+sources = ["config-qwen3-5-397b-a17b", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "Decode steps displaced by the context a sequence holds when accelerator memory caps the batch, per pair of an output token and an earlier token above l_m: the fixed work of a step (reading the weights and 20 / 20 / 12 GB of other fixed work at the scenario's energy per byte, on 186 / 180 / 80 GB of memory per GPU) times the share of a GPU's cache memory one context token holds. Base scenario: 30720 bytes per context token and 188.7 MB per sequence, 50.4 GB of weights and 111.6 GB left for the cache per GPU on 8 GPUs, 4.3628 uJ. Bounds, low case and high case: the low and the high scenario; base case: the base scenario. Memory per GPU: GB200 NVL72 13.4 TB over 72 GPUs, DGX B200 1,440 GB over 8, H100 SXM 80 GB. A serving engine allocates 90 percent of it (vLLM's default). A replica spans the fewest 8-GPU nodes that keep weights to half of the memory. Other fixed work per step: the intercept over the slope of fixed decode-step energy per GPU against weight bytes per GPU across the concurrency sweeps of the ML.ENERGY Leaderboard v3.0 data, 20 GB on B200 and 12 GB on H100, a loose fit. Reference batch: DeepSeek's fleet decoded 14,800 output tokens per second per 8-GPU H800 node at 20 to 22 tokens per second per sequence, 84 to 92 sequences per GPU, 88.1 taken."
+
+[parameter_set.l_m_tokens]
+lower_bound = 37077.111781119944
+low_case = 37077.111781119944
+base_case = 35081.86490257284
+high_case = 11143.520987041242
+upper_bound = 11143.520987041242
+label = "D"
+sources = ["config-qwen3-5-397b-a17b", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "The context below which 88.1 sequences per GPU, the batch at which b_out is taken, still fit in the memory left for the cache, so that b_out already holds the fixed work of a step: 35082 tokens base case. Falls as a_m rises. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
+
 [parameter_set.idle]
 lower_bound = 1.0
 low_case = 1.0
@@ -396,7 +516,7 @@ basis = "Serving energy including reserved and idle capacity, divided by the ene
 [[parameter_set]]
 id = "qwen3.8-2.4t-a95b"
 description = "Qwen3.8-2.4T-A95B (Qwen/Qwen3.8-2.4T-A95B) from its published configuration: 23 gated full-attention layers (64 query heads, 4 key-value heads, head width 256) and 69 Gated DeltaNet layers (128 value heads x 128 x 128 state); the state's precision is not stated: FP32, as Qwen3.5. KV format not documented: BF16."
-reviewed = 2026-10-08
+reviewed = 2026-12-15
 
 [parameter_set.a_p_uj_per_pair]
 lower_bound = 0.7536639999999999
@@ -448,6 +568,26 @@ label = "D"
 sources = ["config-qwen3-8-2-4t-a95b", "mlenergy-v3", "flashmla"]
 basis = "Reloading the 94208 bytes of key-value entries a cached token holds over all layers (compressed entries over their ratio) from host memory once per call at 0.1 / 0.2 / 0.3 nJ per byte. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
 
+[parameter_set.a_m_uj_per_pair]
+lower_bound = 14.983752298495155
+low_case = 14.983752298495155
+base_case = 23.894208547008546
+high_case = 50.42520459616986
+upper_bound = 50.42520459616986
+label = "D"
+sources = ["config-qwen3-8-2-4t-a95b", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "Decode steps displaced by the context a sequence holds when accelerator memory caps the batch, per pair of an output token and an earlier token above l_m: the fixed work of a step (reading the weights and 20 / 20 / 12 GB of other fixed work at the scenario's energy per byte, on 186 / 180 / 80 GB of memory per GPU) times the share of a GPU's cache memory one context token holds. Base scenario: 94208 bytes per context token and 578.8 MB per sequence, 76.4 GB of weights and 85.6 GB left for the cache per GPU on 32 GPUs, 23.8942 uJ. Bounds, low case and high case: the low and the high scenario; base case: the base scenario. Memory per GPU: GB200 NVL72 13.4 TB over 72 GPUs, DGX B200 1,440 GB over 8, H100 SXM 80 GB. A serving engine allocates 90 percent of it (vLLM's default). A replica spans the fewest 8-GPU nodes that keep weights to half of the memory. Other fixed work per step: the intercept over the slope of fixed decode-step energy per GPU against weight bytes per GPU across the concurrency sweeps of the ML.ENERGY Leaderboard v3.0 data, 20 GB on B200 and 12 GB on H100, a loose fit. Reference batch: DeepSeek's fleet decoded 14,800 output tokens per second per 8-GPU H800 node at 20 to 22 tokens per second per sequence, 84 to 92 sequences per GPU, 88.1 taken."
+
+[parameter_set.l_m_tokens]
+lower_bound = 4814.947699085156
+low_case = 4814.947699085156
+base_case = 4164.32371695023
+high_case = 0.0
+upper_bound = 0.0
+label = "D"
+sources = ["config-qwen3-8-2-4t-a95b", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "The context below which 88.1 sequences per GPU, the batch at which b_out is taken, still fit in the memory left for the cache, so that b_out already holds the fixed work of a step: 4164 tokens base case. Falls as a_m rises. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
+
 [parameter_set.idle]
 lower_bound = 1.0
 low_case = 1.0
@@ -461,7 +601,7 @@ basis = "Serving energy including reserved and idle capacity, divided by the ene
 [[parameter_set]]
 id = "llama-3.3-70b-instruct"
 description = "Llama 3.3 70B Instruct (meta-llama/Llama-3.3-70B-Instruct) from its published configuration: 80 full grouped-query attention layers, 64 query heads, 8 key-value heads, head width 128; dense. KV in BF16."
-reviewed = 2026-10-08
+reviewed = 2026-12-15
 
 [parameter_set.a_p_uj_per_pair]
 lower_bound = 1.3107199999999999
@@ -513,6 +653,26 @@ label = "D"
 sources = ["config-llama-3-3-70b-instruct", "mlenergy-v3", "flashmla"]
 basis = "Reloading the 327680 bytes of key-value entries a cached token holds over all layers (compressed entries over their ratio) from host memory once per call at 0.1 / 0.2 / 0.3 nJ per byte. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
 
+[parameter_set.a_m_uj_per_pair]
+lower_bound = 8.932324597012574
+low_case = 8.932324597012574
+base_case = 13.870815129136234
+high_case = 38.870387654565235
+upper_bound = 38.870387654565235
+label = "D"
+sources = ["config-llama-3-3-70b-instruct", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "Decode steps displaced by the context a sequence holds when accelerator memory caps the batch, per pair of an output token and an earlier token above l_m: the fixed work of a step (reading the weights and 20 / 20 / 12 GB of other fixed work at the scenario's energy per byte, on 186 / 180 / 80 GB of memory per GPU) times the share of a GPU's cache memory one context token holds. Base scenario: 327680 bytes per context token, 8.8 GB of weights and 153.2 GB left for the cache per GPU on 8 GPUs, 13.8708 uJ. Bounds, low case and high case: the low and the high scenario; base case: the base scenario. Memory per GPU: GB200 NVL72 13.4 TB over 72 GPUs, DGX B200 1,440 GB over 8, H100 SXM 80 GB. A serving engine allocates 90 percent of it (vLLM's default). A replica spans the fewest 8-GPU nodes that keep weights to half of the memory. Other fixed work per step: the intercept over the slope of fixed decode-step energy per GPU against weight bytes per GPU across the concurrency sweeps of the ML.ENERGY Leaderboard v3.0 data, 20 GB on B200 and 12 GB on H100, a loose fit. Reference batch: DeepSeek's fleet decoded 14,800 output tokens per second per 8-GPU H800 node at 20 to 22 tokens per second per sequence, 84 to 92 sequences per GPU, 88.1 taken."
+
+[parameter_set.l_m_tokens]
+lower_bound = 5493.207362128442
+low_case = 5493.207362128442
+base_case = 5306.15296726465
+high_case = 2188.5797195347973
+upper_bound = 2188.5797195347973
+label = "D"
+sources = ["config-llama-3-3-70b-instruct", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "The context below which 88.1 sequences per GPU, the batch at which b_out is taken, still fit in the memory left for the cache, so that b_out already holds the fixed work of a step: 5306 tokens base case. Falls as a_m rises. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
+
 [parameter_set.idle]
 lower_bound = 1.0
 low_case = 1.0
@@ -526,7 +686,7 @@ basis = "Serving energy including reserved and idle capacity, divided by the ene
 [[parameter_set]]
 id = "minimax-m3"
 description = "MiniMax M3 (MiniMaxAI/MiniMax-M3) from its published configuration: 60 grouped-query attention layers, 64 query heads, 4 key-value heads, head width 128; layers 3 to 59 use MiniMax Sparse Attention, 16 blocks of 128 tokens plus the local block (taken as top-k 2,048 and a 128-token window), with an index branch of 4 heads x 128 (precision not stated: BF16) scoring every token. KV format not documented: BF16."
-reviewed = 2026-10-08
+reviewed = 2026-12-15
 
 [parameter_set.a_p_uj_per_pair]
 lower_bound = 0.07833599999999999
@@ -578,6 +738,26 @@ label = "D"
 sources = ["config-minimax-m3", "mlenergy-v3", "flashmla"]
 basis = "Reloading the 122880 bytes of key-value entries a cached token holds over all layers (compressed entries over their ratio) from host memory once per call at 0.1 / 0.2 / 0.3 nJ per byte. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
 
+[parameter_set.a_m_uj_per_pair]
+lower_bound = 13.269468976101733
+low_case = 13.269468976101733
+base_case = 20.89368745684695
+high_case = 42.2541523862069
+upper_bound = 42.2541523862069
+label = "D"
+sources = ["config-minimax-m3", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "Decode steps displaced by the context a sequence holds when accelerator memory caps the batch, per pair of an output token and an earlier token above l_m: the fixed work of a step (reading the weights and 20 / 20 / 12 GB of other fixed work at the scenario's energy per byte, on 186 / 180 / 80 GB of memory per GPU) times the share of a GPU's cache memory one context token holds. Base scenario: 137472 bytes per context token, 53.4 GB of weights and 108.6 GB left for the cache per GPU on 8 GPUs, 20.8937 uJ. Bounds, low case and high case: the low and the high scenario; base case: the base scenario. Memory per GPU: GB200 NVL72 13.4 TB over 72 GPUs, DGX B200 1,440 GB over 8, H100 SXM 80 GB. A serving engine allocates 90 percent of it (vLLM's default). A replica spans the fewest 8-GPU nodes that keep weights to half of the memory. Other fixed work per step: the intercept over the slope of fixed decode-step energy per GPU against weight bytes per GPU across the concurrency sweeps of the ML.ENERGY Leaderboard v3.0 data, 20 GB on B200 and 12 GB on H100, a loose fit. Reference batch: DeepSeek's fleet decoded 14,800 output tokens per second per 8-GPU H800 node at 20 to 22 tokens per second per sequence, 84 to 92 sequences per GPU, 88.1 taken."
+
+[parameter_set.l_m_tokens]
+lower_bound = 9414.774480709031
+low_case = 9414.774480709031
+base_case = 8968.909256452695
+high_case = 3741.345921132453
+upper_bound = 3741.345921132453
+label = "D"
+sources = ["config-minimax-m3", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "The context below which 88.1 sequences per GPU, the batch at which b_out is taken, still fit in the memory left for the cache, so that b_out already holds the fixed work of a step: 8969 tokens base case. Falls as a_m rises. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
+
 [parameter_set.idle]
 lower_bound = 1.0
 low_case = 1.0
@@ -591,7 +771,7 @@ basis = "Serving energy including reserved and idle capacity, divided by the ene
 [[parameter_set]]
 id = "mimo-v2.6-flash"
 description = "MiMo V2.6 Flash (XiaomiMiMo/MiMo-V2.6-Flash-RL) from its published configuration: 9 global layers (64 query heads, 4 key-value heads, key width 192, value width 128) and 39 sliding layers (window 128, 64 query heads, 8 key-value heads, same widths). KV format not documented: BF16."
-reviewed = 2026-10-08
+reviewed = 2026-12-15
 
 [parameter_set.a_p_uj_per_pair]
 lower_bound = 0.18432
@@ -642,6 +822,26 @@ upper_bound = 0.066816
 label = "D"
 sources = ["config-mimo-v2-6-flash", "mlenergy-v3", "flashmla"]
 basis = "Reloading the 222720 bytes of key-value entries a cached token holds over all layers (compressed entries over their ratio) from host memory once per call at 0.1 / 0.2 / 0.3 nJ per byte. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
+
+[parameter_set.a_m_uj_per_pair]
+lower_bound = 0.9864549429820801
+low_case = 0.9864549429820801
+base_case = 1.5365983438696467
+high_case = 5.533029421979658
+upper_bound = 5.533029421979658
+label = "D"
+sources = ["config-mimo-v2-6-flash", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "Decode steps displaced by the context a sequence holds when accelerator memory caps the batch, per pair of an output token and an earlier token above l_m: the fixed work of a step (reading the weights and 20 / 20 / 12 GB of other fixed work at the scenario's energy per byte, on 186 / 180 / 80 GB of memory per GPU) times the share of a GPU's cache memory one context token holds. Base scenario: 23040 bytes per context token and 25.6 MB per sequence, 21.6 GB of weights and 140.4 GB left for the cache per GPU on 8 GPUs, 1.5366 uJ. Bounds, low case and high case: the low and the high scenario; base case: the base scenario. Memory per GPU: GB200 NVL72 13.4 TB over 72 GPUs, DGX B200 1,440 GB over 8, H100 SXM 80 GB. A serving engine allocates 90 percent of it (vLLM's default). A replica spans the fewest 8-GPU nodes that keep weights to half of the memory. Other fixed work per step: the intercept over the slope of fixed decode-step energy per GPU against weight bytes per GPU across the concurrency sweeps of the ML.ENERGY Leaderboard v3.0 data, 20 GB on B200 and 12 GB on H100, a loose fit. Reference batch: DeepSeek's fleet decoded 14,800 output tokens per second per 8-GPU H800 node at 20 to 22 tokens per second per sequence, 84 to 92 sequences per GPU, 88.1 taken."
+
+[parameter_set.l_m_tokens]
+lower_bound = 70713.39612498424
+low_case = 70713.39612498424
+base_case = 68053.0669535881
+high_case = 23714.247430319087
+upper_bound = 23714.247430319087
+label = "D"
+sources = ["config-mimo-v2-6-flash", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "The context below which 88.1 sequences per GPU, the batch at which b_out is taken, still fit in the memory left for the cache, so that b_out already holds the fixed work of a step: 68053 tokens base case. Falls as a_m rises. Bounds, low case and high case: the low and the high scenario; base case: the base scenario."
 
 [parameter_set.idle]
 lower_bound = 1.0
@@ -715,9 +915,39 @@ url = "https://github.com/deepseek-ai/FlashMLA"
 publisher = "DeepSeek-AI"
 accessed = 2026-10-06
 
+[sources.hf-weight-sizes]
+title = "Hugging Face model API with file sizes (safetensors files and parameter counts of each open-weight repository listed here)"
+url = "https://huggingface.co/docs/hub/api"
+publisher = "Hugging Face"
+accessed = 2026-12-15
+
 [sources.llama-3-herd]
 title = "The Llama 3 Herd of Models (table 3, the architecture of Llama 3 405B)"
 url = "https://arxiv.org/abs/2407.21783"
 publisher = "Meta, on arXiv"
 published = "2024-07-31"
 accessed = 2026-11-28
+
+[sources.mlenergy-v3-data]
+title = "ML.ENERGY Leaderboard v3.0 task data (lm-arena-chat, gpqa and sourcegraph-fim concurrency sweeps)"
+url = "https://github.com/ml-energy/leaderboard/tree/2bdd0070186956688e1f842dc28077980fe64013/public/data/tasks"
+publisher = "ML.ENERGY"
+accessed = 2026-12-14
+
+[sources.nvidia-dgx-b200]
+title = "NVIDIA DGX B200 (8 Blackwell GPUs, 1,440 GB of GPU memory in total)"
+url = "https://www.nvidia.com/en-us/data-center/dgx-b200/"
+publisher = "NVIDIA"
+accessed = 2026-12-15
+
+[sources.nvidia-gb200-nvl72]
+title = "NVIDIA GB200 NVL72 (13.4 TB of HBM3E over 72 Blackwell GPUs)"
+url = "https://www.nvidia.com/en-us/data-center/gb200-nvl72/"
+publisher = "NVIDIA"
+accessed = 2026-12-15
+
+[sources.nvidia-h100]
+title = "NVIDIA H100 Tensor Core GPU (H100 SXM, 80 GB of GPU memory)"
+url = "https://www.nvidia.com/en-us/data-center/h100/"
+publisher = "NVIDIA"
+accessed = 2026-12-15

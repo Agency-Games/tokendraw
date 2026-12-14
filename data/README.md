@@ -203,11 +203,26 @@ only the serving hardware is not, the base case is a B200 node, and
 the low and high case and the bounds all run from a GB200-class node with
 FP8 attention to an H100 node.
 
+A long context also holds accelerator memory. `a_m` and `l_m` charge for
+that: each output token whose context (cached, new and half the output
+tokens) exceeds `l_m` tokens costs `a_m` per token beyond it. The key-value
+bytes held per context token, after compression, and the replica's weight
+bytes give the number of sequences that fit in 90% of the node's memory;
+fewer sequences share each weight read and the node's fixed power, so
+each output token costs more. `l_m` is the context at which the memory
+holds DeepSeek's fleet batch of 88.1 sequences per GPU, which `b_out`
+already includes, so the term only adds the cost of smaller batches. The
+replica is the fewest 8-GPU nodes that keep the weights within half of
+each GPU's memory, and the fixed work per step is the weight bytes plus
+an equivalent of 20 GB on a B200 or GB200 and 12 GB on an H100, from
+ML.ENERGY's batch sweeps. Weight bytes are the published checkpoints'
+file sizes.
+
 ## The frontier set
 
 `frontier` is the set for a closed model, whose attention design no lab
-discloses. Its attention and reload terms, `a_p`, `a_d` and `c0`, come
-from the open-weight sets, so they assume a closed model's attention is no
+discloses. Its attention, reload and memory terms, `a_p`, `a_d`, `c0`,
+`a_m` and `l_m`, come from the open-weight sets, so they assume a closed model's attention is no
 less efficient than that of the documented large open-weight models:
 
 - the low case, base case and high case are the lowest, the median and
@@ -217,8 +232,11 @@ less efficient than that of the documented large open-weight models:
 - the upper bound is the highest upper bound of those large sets and of
   Llama 3.1 405B, a dense model with full attention, on an H100 node.
 
+`a_m` and `l_m` follow the same rule, taking each case's `l_m` from the
+set that gives its `a_m`, so a higher `a_m` comes with a lower `l_m`.
+
 `cargo xtask open-weight-sets --reviewed <date>` ("Updating the shipped
-data" below) writes these three terms into `energy/parameter-sets.toml`
+data" below) writes these five terms into `energy/parameter-sets.toml`
 and keeps the set's other values, which are edited there. `b_in` and
 `b_out` scale DeepSeek's fleet statistics per input and output token to
 about 100 billion active parameters on a B200 node; the input figure
@@ -230,8 +248,8 @@ the set's low case covers that overlap.
 No lab discloses the energy of its closed models, but each lists a price,
 and across open-weight models price tracks the energy of the model's
 weights. A model record that names a `price` uses its parameter set with
-`b_in` and `b_out` taken from that price; its attention terms, reload term
-and `idle` stay the set's.
+`b_in` and `b_out` taken from that price; its attention, reload and memory
+terms and `idle` stay the set's.
 
 - The reference call, 1,000 new input and 500 output tokens without cache,
   costs `p` USD at the list price.

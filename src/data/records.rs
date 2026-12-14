@@ -135,6 +135,15 @@ pub struct ParameterSet {
     pub b_in_j_per_token: Factor,
     pub b_out_j_per_token: Factor,
     pub c0_mj_per_cached_token: Factor,
+    /// The decode steps a long context displaces when accelerator memory
+    /// caps the batch, per pair above `l_m_tokens`; a set without it, or
+    /// without `l_m_tokens`, has no such term.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub a_m_uj_per_pair: Option<Factor>,
+    /// The context below which `a_m_uj_per_pair` charges nothing; its
+    /// values fall from the lower bound to the upper bound.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub l_m_tokens: Option<Factor>,
     pub idle: Factor,
 }
 
@@ -148,6 +157,12 @@ impl ParameterSet {
             ("c0_mj_per_cached_token", &self.c0_mj_per_cached_token),
             ("idle", &self.idle),
         ]
+    }
+
+    /// The memory term, when the set has both of its factors.
+    #[must_use]
+    pub fn memory(&self) -> Option<(&Factor, &Factor)> {
+        self.a_m_uj_per_pair.as_ref().zip(self.l_m_tokens.as_ref())
     }
 }
 

@@ -2,11 +2,11 @@
 source: tests/cli.rs
 expression: without_stale(&stdout(&output))
 ---
-data 2026-12-14, shipped sha256 367e041330c7200691a64ab6c0f9242870c04d76c9e84258238e8e32f065c8e9
+data 2026-12-15, shipped sha256 c8f071e77977baaf6277a08e68f546c8d44cae1e1bb522ef4fce3e28f8ef192d
 shipped files, sha256
-  data/data.toml                      a9754e9480896e724b3d85e8c971c4df21291cbcaf4bfc9bf6ee3a13d894cc50
-  data/energy/parameter-sets.toml     5d7ae5ced225e6eedf471555bf3657ec7e675ee85d7639d95931736dc5aeb012
-  data/energy/open-weight-sets.toml   febd3b991b1c362ccb49c4b429bd3ab80ad890f64ccfdcc24c06de1a8069d8d0
+  data/data.toml                      0337f6060936176f6a5f388351a4037324d737083d1ddf2ba51f123b76647083
+  data/energy/parameter-sets.toml     34e7b1986b0e848e35f71dca4bdc393fac5a196c2526a7dc1fed3272cf302e8a
+  data/energy/open-weight-sets.toml   ff58dc62e23397956624693dfc4b520350e3acb5b47dcf372ef66cc08b5fb514
   data/energy/price-calibration.toml  2d15a1ac59eb51e70f88335074ff340f577031a7ab2bfb508542784e034d715a
   data/energy/prices.toml             1b58f67747fc05da4c8f619454d0bdd0c0fb9682eb0c2dd9a323838cfa57e803
   data/energy/models.toml             72deda2a7ea4b66c3f7b57794e30d8695fbd5c6b3c8c8dee78b79a28abd7de6f
@@ -19,7 +19,7 @@ stale: <depends on the date>
 
 values: lower bound / low case / base case / high case / upper bound, label
 
-parameter set deepseek-v4-pro, reviewed 2026-10-08
+parameter set deepseek-v4-pro, reviewed 2026-12-15
   DeepSeek V4 Pro (deepseek-ai/DeepSeek-V4-Pro) from its published configuration: 61 layers: 30 Compressed Sparse Attention layers (compression ratio 4, lightning indexer top-k 1,024) and 31 Heavily Compressed Attention layers (ratio 128, dense over the compressed entries), each with a 128-token sliding branch; 128 query heads over one shared 512-wide key-value vector, stored in FP8 with BF16 rotary dimensions (448 + 64 x 2 = 576 bytes per entry); FP4 indexer, 64 heads x 128. The multi-token prediction layer and hyper-connections are not counted.
   a_p, uJ per pair    0.0471 / 0.0471 / 0.09892 / 0.1507 / 0.1507  D
   a_d, uJ per pair    0.1037 / 0.1037 / 0.1747 / 0.2744 / 0.2744  D
@@ -27,8 +27,10 @@ parameter set deepseek-v4-pro, reviewed 2026-10-08
   b_out, J per token  0.2567 / 0.2567 / 0.3377 / 0.5194 / 0.5194  D
   c0, mJ per token    0.000446 / 0.000446 / 0.0008919 / 0.001338 / 0.001338  D
   idle                1 / 1 / 1.12 / 1.35 / 1.9  D
+  a_m, uJ per pair    0.484 / 0.484 / 0.7623 / 2.374 / 2.374  D
+  l_m, tokens         259,600 / 259,600 / 247,200 / 81,750 / 81,750  D
 
-parameter set deepseek-v4.1-flash, reviewed 2026-10-08
+parameter set deepseek-v4.1-flash, reviewed 2026-12-15
   DeepSeek V4.1 Flash (deepseek-ai/DeepSeek-V4.1-Flash) from its published configuration: 40 layers: layers 0 and 1 sliding only (window 128); 18 encoder layers with compression ratio 2 and 20 decoder layers uncompressed, all with top-k 512 and the 128-token sliding branch; 64 query heads over one shared 512-wide key-value vector; global KV cache 890 bytes per token over the model, FP4 with E4M3 scales (taken as 890 / 38 = 23.4 bytes per entry per layer); indexer 32 heads x 128 at FP4 in the 8 index-source layers. Not modelled: the Reuse and Reindex modes, the encoder-decoder prefill shortcut and Engram memory, which overstates prefill attention.
   a_p, uJ per pair    0.006656 / 0.006656 / 0.01398 / 0.0213 / 0.0213  D
   a_d, uJ per pair    0.0624 / 0.0624 / 0.0936 / 0.1498 / 0.1498  D
@@ -36,6 +38,8 @@ parameter set deepseek-v4.1-flash, reviewed 2026-10-08
   b_out, J per token  0.08378 / 0.08378 / 0.1102 / 0.1695 / 0.1695  D
   c0, mJ per token    0.0001703 / 0.0001703 / 0.0003405 / 0.0005108 / 0.0005108  D
   idle                1 / 1 / 1.12 / 1.35 / 1.9  D
+  a_m, uJ per pair    0.1328 / 0.1328 / 0.2101 / 0.4313 / 0.4313  D
+  l_m, tokens         1,074,000 / 1,074,000 / 1,018,000 / 415,700 / 415,700  D
 
 parameter set frontier, reviewed 2026-11-28
   A closed frontier model served on 2024 to 2026 data-centre accelerators, for models without a set of their own
@@ -45,8 +49,10 @@ parameter set frontier, reviewed 2026-11-28
   b_out, J per token  0.15 / 0.3 / 0.67 / 1 / 2  D
   c0, mJ per token    0.0001703 / 0.0008919 / 0.01884 / 0.6397 / 0.9747  D
   idle                1 / 1 / 1.12 / 1.35 / 1.9  D
+  a_m, uJ per pair    0.1328 / 0.7623 / 12.2 / 23.89 / 148.5  D
+  l_m, tokens         1,074,000 / 247,200 / 14,080 / 4,164 / 1,027  D
 
-parameter set glm-5.3, reviewed 2026-10-08
+parameter set glm-5.3, reviewed 2026-12-15
   GLM 5.3 (zai-org/GLM-5.3) from its published configuration: 78 multi-head latent attention layers, 64 heads, latent 512, rotary 64, key and value widths 256; sparse attention with top-k 2,048 in every layer; indexer 32 heads x 128 computed in 21 layers and shared by the others, at FP8 as in DeepSeek-V3.2 (not stated for GLM). KV format not documented: BF16.
   a_p, uJ per pair    0.04301 / 0.04301 / 0.09032 / 0.1376 / 0.1376  D
   a_d, uJ per pair    0.4032 / 0.4032 / 0.6048 / 0.9677 / 0.9677  D
@@ -54,8 +60,10 @@ parameter set glm-5.3, reviewed 2026-10-08
   b_out, J per token  0.2345 / 0.2345 / 0.3104 / 0.4801 / 0.4801  D
   c0, mJ per token    0.008986 / 0.008986 / 0.01797 / 0.02696 / 0.02696  D
   idle                1 / 1 / 1.12 / 1.35 / 1.9  D
+  a_m, uJ per pair    7.765 / 7.765 / 12.2 / 35.76 / 35.76  D
+  l_m, tokens         14,740 / 14,740 / 14,080 / 4,969 / 4,969  D
 
-parameter set gpt-oss-120b, reviewed 2026-10-08
+parameter set gpt-oss-120b, reviewed 2026-12-15
   gpt-oss-120b (openai/gpt-oss-120b) from its published configuration: 36 layers alternating sliding (window 128) and full attention; 64 query heads, 8 key-value heads, head width 64. KV format not documented: BF16.
   a_p, uJ per pair    0.1475 / 0.1475 / 0.3097 / 0.4719 / 0.4719  D
   a_d, uJ per pair    5.53 / 5.53 / 8.294 / 13.27 / 13.27  D
@@ -63,8 +71,10 @@ parameter set gpt-oss-120b, reviewed 2026-10-08
   b_out, J per token  0.0269 / 0.0269 / 0.03511 / 0.05408 / 0.05408  D
   c0, mJ per token    0.007373 / 0.007373 / 0.01475 / 0.02212 / 0.02212  D
   idle                1 / 1 / 1.12 / 1.35 / 1.9  D
+  a_m, uJ per pair    0.9774 / 0.9774 / 1.518 / 4.188 / 4.188  D
+  l_m, tokens         48,910 / 48,910 / 47,240 / 19,530 / 19,530  D
 
-parameter set kimi-k3, reviewed 2026-10-08
+parameter set kimi-k3, reviewed 2026-12-15
   Kimi K3 (moonshotai/Kimi-K3) from its published configuration: 24 gated multi-head latent attention layers (96 heads, latent 512, rotary 64, key width 192, value width 128) and 69 Kimi Delta Attention layers (96 heads x 128 x 128 state). KV format not documented: BF16; the state's precision is not stated: FP32, as Qwen's Gated DeltaNet.
   a_p, uJ per pair    0.7373 / 0.7373 / 1.548 / 2.359 / 2.359  D
   a_d, uJ per pair    4.147 / 4.147 / 6.221 / 9.953 / 9.953  D
@@ -72,8 +82,10 @@ parameter set kimi-k3, reviewed 2026-10-08
   b_out, J per token  0.5992 / 0.5992 / 0.7919 / 1.224 / 1.224  D
   c0, mJ per token    0.3048 / 0.3048 / 0.6397 / 0.9747 / 0.9747  D
   idle                1 / 1 / 1.12 / 1.35 / 1.9  D
+  a_m, uJ per pair    3.445 / 3.445 / 5.456 / 15.4 / 15.4  D
+  l_m, tokens         26,320 / 26,320 / 24,110 / 0 / 0  D
 
-parameter set llama-3.3-70b-instruct, reviewed 2026-10-08
+parameter set llama-3.3-70b-instruct, reviewed 2026-12-15
   Llama 3.3 70B Instruct (meta-llama/Llama-3.3-70B-Instruct) from its published configuration: 80 full grouped-query attention layers, 64 query heads, 8 key-value heads, head width 128; dense. KV in BF16.
   a_p, uJ per pair    1.311 / 1.311 / 2.753 / 4.194 / 4.194  D
   a_d, uJ per pair    49.15 / 49.15 / 73.73 / 118 / 118  D
@@ -81,8 +93,10 @@ parameter set llama-3.3-70b-instruct, reviewed 2026-10-08
   b_out, J per token  0.3623 / 0.3623 / 0.471 / 0.7246 / 0.7246  D
   c0, mJ per token    0.03277 / 0.03277 / 0.06554 / 0.0983 / 0.0983  D
   idle                1 / 1 / 1.12 / 1.35 / 1.9  D
+  a_m, uJ per pair    8.932 / 8.932 / 13.87 / 38.87 / 38.87  D
+  l_m, tokens         5,493 / 5,493 / 5,306 / 2,189 / 2,189  D
 
-parameter set mimo-v2.6-flash, reviewed 2026-10-08
+parameter set mimo-v2.6-flash, reviewed 2026-12-15
   MiMo V2.6 Flash (XiaomiMiMo/MiMo-V2.6-Flash-RL) from its published configuration: 9 global layers (64 query heads, 4 key-value heads, key width 192, value width 128) and 39 sliding layers (window 128, 64 query heads, 8 key-value heads, same widths). KV format not documented: BF16.
   a_p, uJ per pair    0.1843 / 0.1843 / 0.3871 / 0.5898 / 0.5898  D
   a_d, uJ per pair    3.456 / 3.456 / 5.184 / 8.294 / 8.294  D
@@ -90,8 +104,10 @@ parameter set mimo-v2.6-flash, reviewed 2026-10-08
   b_out, J per token  0.08086 / 0.08086 / 0.1059 / 0.1633 / 0.1633  D
   c0, mJ per token    0.02227 / 0.02227 / 0.04454 / 0.06682 / 0.06682  D
   idle                1 / 1 / 1.12 / 1.35 / 1.9  D
+  a_m, uJ per pair    0.9865 / 0.9865 / 1.537 / 5.533 / 5.533  D
+  l_m, tokens         70,710 / 70,710 / 68,050 / 23,710 / 23,710  D
 
-parameter set minimax-m3, reviewed 2026-10-08
+parameter set minimax-m3, reviewed 2026-12-15
   MiniMax M3 (MiniMaxAI/MiniMax-M3) from its published configuration: 60 grouped-query attention layers, 64 query heads, 4 key-value heads, head width 128; layers 3 to 59 use MiniMax Sparse Attention, 16 blocks of 128 tokens plus the local block (taken as top-k 2,048 and a 128-token window), with an index branch of 4 heads x 128 (precision not stated: BF16) scoring every token. KV format not documented: BF16.
   a_p, uJ per pair    0.07834 / 0.07834 / 0.1645 / 0.2507 / 0.2507  D
   a_d, uJ per pair    3.11 / 3.11 / 4.666 / 7.465 / 7.465  D
@@ -99,8 +115,10 @@ parameter set minimax-m3, reviewed 2026-10-08
   b_out, J per token  0.1562 / 0.1562 / 0.2107 / 0.3277 / 0.3277  D
   c0, mJ per token    0.01229 / 0.01229 / 0.02458 / 0.03686 / 0.03686  D
   idle                1 / 1 / 1.12 / 1.35 / 1.9  D
+  a_m, uJ per pair    13.27 / 13.27 / 20.89 / 42.25 / 42.25  D
+  l_m, tokens         9,415 / 9,415 / 8,969 / 3,741 / 3,741  D
 
-parameter set qwen3.5-397b-a17b, reviewed 2026-10-08
+parameter set qwen3.5-397b-a17b, reviewed 2026-12-15
   Qwen3.5-397B-A17B (Qwen/Qwen3.5-397B-A17B) from its published configuration: 15 gated full-attention layers (32 query heads, 2 key-value heads, head width 256) and 45 Gated DeltaNet layers (64 value heads x 128 x 128 state, FP32 per mamba_ssm_dtype). KV format not documented: BF16.
   a_p, uJ per pair    0.2458 / 0.2458 / 0.5161 / 0.7864 / 0.7864  D
   a_d, uJ per pair    4.608 / 4.608 / 6.912 / 11.06 / 11.06  D
@@ -108,8 +126,10 @@ parameter set qwen3.5-397b-a17b, reviewed 2026-10-08
   b_out, J per token  0.1156 / 0.1156 / 0.156 / 0.2425 / 0.2425  D
   c0, mJ per token    0.003072 / 0.003072 / 0.006144 / 0.009216 / 0.009216  D
   idle                1 / 1 / 1.12 / 1.35 / 1.9  D
+  a_m, uJ per pair    2.774 / 2.774 / 4.363 / 8.796 / 8.796  D
+  l_m, tokens         37,080 / 37,080 / 35,080 / 11,140 / 11,140  D
 
-parameter set qwen3.8-2.4t-a95b, reviewed 2026-10-08
+parameter set qwen3.8-2.4t-a95b, reviewed 2026-12-15
   Qwen3.8-2.4T-A95B (Qwen/Qwen3.8-2.4T-A95B) from its published configuration: 23 gated full-attention layers (64 query heads, 4 key-value heads, head width 256) and 69 Gated DeltaNet layers (128 value heads x 128 x 128 state); the state's precision is not stated: FP32, as Qwen3.5. KV format not documented: BF16.
   a_p, uJ per pair    0.7537 / 0.7537 / 1.583 / 2.412 / 2.412  D
   a_d, uJ per pair    14.13 / 14.13 / 21.2 / 33.91 / 33.91  D
@@ -117,6 +137,8 @@ parameter set qwen3.8-2.4t-a95b, reviewed 2026-10-08
   b_out, J per token  0.5747 / 0.5747 / 0.7644 / 1.184 / 1.184  D
   c0, mJ per token    0.009421 / 0.009421 / 0.01884 / 0.02826 / 0.02826  D
   idle                1 / 1 / 1.12 / 1.35 / 1.9  D
+  a_m, uJ per pair    14.98 / 14.98 / 23.89 / 50.43 / 50.43  D
+  l_m, tokens         4,815 / 4,815 / 4,164 / 0 / 0  D
 
 price calibration open-weight-hosts, reviewed 2026-10-08
   Weight energy per USD that hosts of open-weight models sell, from their prices on OpenRouter

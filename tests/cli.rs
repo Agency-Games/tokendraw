@@ -2138,7 +2138,14 @@ fn report_shows_a_finding_above_the_threshold_with_the_steps_of_its_clients() ->
     assert!(!text.contains("below 10% of the energy"), "{text}");
     let json = json_of(&run(state.path(), &["report", "--json"])?)?;
     let finding = finding(&json, "long-context")["facts"]["share_of_base_case"].as_f64();
-    let breakdown = json["breakdown"][1]["share_of_base_case"].as_f64();
+    let breakdown = json["breakdown"]
+        .as_array()
+        .and_then(|parts| {
+            parts
+                .iter()
+                .find(|part| part["name"] == "calls_above_cached_tokens")
+        })
+        .and_then(|part| part["share_of_base_case"].as_f64());
     assert!(
         finding
             .zip(breakdown)

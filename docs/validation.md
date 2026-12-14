@@ -80,14 +80,14 @@ Google, energy in Wh:
 | Input tokens | Parameter set | Lower bound | Low case | Base case | High case | Upper bound | 0.24 Wh is |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 100 | `frontier` | 0.0257 | 0.0515 | 0.128 | 0.242 | 0.680 | base case to high case |
-| 1000 | `frontier` | 0.0530 | 0.106 | 0.251 | 0.551 | 1.51 | low case to base case |
-| 10000 | `frontier` | 0.326 | 0.653 | 1.51 | 3.69 | 10.1 | below the lower bound |
+| 1000 | `frontier` | 0.0530 | 0.106 | 0.251 | 0.551 | 1.52 | low case to base case |
+| 10000 | `frontier` | 0.326 | 0.653 | 1.51 | 3.71 | 10.5 | below the lower bound |
 | 100 | `frontier@gemini-2.5-flash` | 0.00300 | 0.00622 | 0.0164 | 0.0743 | 0.345 | between high case and upper bound |
-| 1000 | `frontier@gemini-2.5-flash` | 0.00593 | 0.0123 | 0.0332 | 0.155 | 0.714 | between high case and upper bound |
-| 10000 | `frontier@gemini-2.5-flash` | 0.0352 | 0.0742 | 0.225 | 1.02 | 4.74 | base case to high case |
+| 1000 | `frontier@gemini-2.5-flash` | 0.00593 | 0.0123 | 0.0332 | 0.155 | 0.723 | between high case and upper bound |
+| 10000 | `frontier@gemini-2.5-flash` | 0.0352 | 0.0742 | 0.225 | 1.05 | 5.13 | base case to high case |
 | 100 | `frontier@gemini-2.5-pro` | 0.0121 | 0.0251 | 0.0651 | 0.283 | 1.33 | base case to high case |
-| 1000 | `frontier@gemini-2.5-pro` | 0.0239 | 0.0494 | 0.129 | 0.568 | 2.66 | base case to high case |
-| 10000 | `frontier@gemini-2.5-pro` | 0.142 | 0.294 | 0.794 | 3.46 | 16.3 | between lower bound and low case |
+| 1000 | `frontier@gemini-2.5-pro` | 0.0239 | 0.0494 | 0.129 | 0.568 | 2.67 | base case to high case |
+| 10000 | `frontier@gemini-2.5-pro` | 0.142 | 0.294 | 0.794 | 3.49 | 16.7 | between lower bound and low case |
 
 At 1,000 input tokens the `frontier` base case, 0.251 Wh, is close
 to Google's figure. At 10,000 input tokens Google's figure is below the
@@ -103,11 +103,11 @@ OpenAI, energy in Wh:
 | Input tokens | Parameter set | Lower bound | Low case | Base case | High case | Upper bound | 0.34 Wh is |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 100 | `frontier` | 0.0257 | 0.0529 | 0.137 | 0.271 | 0.974 | between high case and upper bound |
-| 1000 | `frontier` | 0.0530 | 0.109 | 0.269 | 0.616 | 2.16 | base case to high case |
-| 10000 | `frontier` | 0.326 | 0.671 | 1.62 | 4.12 | 14.5 | between lower bound and low case |
+| 1000 | `frontier` | 0.0530 | 0.109 | 0.269 | 0.616 | 2.17 | base case to high case |
+| 10000 | `frontier` | 0.326 | 0.671 | 1.62 | 4.16 | 15.1 | between lower bound and low case |
 | 100 | `frontier@gpt-4o` | 0.0145 | 0.0309 | 0.0838 | 0.380 | 2.29 | base case to high case |
-| 1000 | `frontier@gpt-4o` | 0.0286 | 0.0609 | 0.166 | 0.758 | 4.55 | base case to high case |
-| 10000 | `frontier@gpt-4o` | 0.170 | 0.363 | 1.01 | 4.60 | 27.7 | between lower bound and low case |
+| 1000 | `frontier@gpt-4o` | 0.0286 | 0.0609 | 0.166 | 0.758 | 4.57 | base case to high case |
+| 10000 | `frontier@gpt-4o` | 0.170 | 0.363 | 1.01 | 4.64 | 28.3 | between lower bound and low case |
 
 OpenAI's figure is inside every set of bounds, and between the low and
 the high case except with `frontier` at 100 and 10,000 input tokens and
@@ -119,11 +119,11 @@ Mistral, emissions in g CO2e:
 | Input tokens | Parameter set | Lower bound | Low case | Base case | High case | Upper bound | 1.14 g CO2e is |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 100 | `frontier` | 0.000454 | 0.00243 | 0.0582 | 0.184 | 1.05 | above the upper bound |
-| 1000 | `frontier` | 0.00104 | 0.00555 | 0.127 | 0.465 | 2.58 | between high case and upper bound |
-| 10000 | `frontier` | 0.00688 | 0.0368 | 0.824 | 3.32 | 18.5 | base case to high case |
+| 1000 | `frontier` | 0.00104 | 0.00555 | 0.127 | 0.465 | 2.59 | between high case and upper bound |
+| 10000 | `frontier` | 0.00688 | 0.0368 | 0.824 | 3.35 | 19.1 | base case to high case |
 | 100 | `frontier@mistral-large-2` | 0.000170 | 0.000943 | 0.0238 | 0.172 | 1.64 | between high case and upper bound |
-| 1000 | `frontier@mistral-large-2` | 0.000372 | 0.00206 | 0.0523 | 0.381 | 3.63 | between high case and upper bound |
-| 10000 | `frontier@mistral-large-2` | 0.00239 | 0.0133 | 0.351 | 2.52 | 24.2 | base case to high case |
+| 1000 | `frontier@mistral-large-2` | 0.000372 | 0.00206 | 0.0523 | 0.381 | 3.64 | between high case and upper bound |
+| 10000 | `frontier@mistral-large-2` | 0.00239 | 0.0133 | 0.351 | 2.54 | 24.7 | base case to high case |
 
 At 100 input tokens Mistral's figure is above the `frontier` upper
 bound, and up to 1,000 input tokens it is above every high case. Possible

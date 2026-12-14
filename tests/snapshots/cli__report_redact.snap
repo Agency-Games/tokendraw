@@ -18,9 +18,9 @@ Coverage          status            location
   own-agent       found, not read   redacted (no adapter)
 
 Emissions, g CO2e   base case   low to high case   bounds
-  anthropic             0.185   0.075 to 0.64      0.037 to 2.6
+  anthropic             0.185   0.075 to 0.64      0.037 to 2.7
 
-  total                 0.185   0.075 to 0.64      0.037 to 2.6
+  total                 0.185   0.075 to 0.64      0.037 to 2.7
 
 These are cases, not confidence intervals: see `tokendraw report --help`.
 

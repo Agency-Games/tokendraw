@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use std::collections::BTreeMap;
 
-use super::{Group, Input, Model, Record, Set, Values, attention, check};
+use super::{Group, Input, Model, Record, Set, Values, attention, check, displaced, hold};
 use crate::price_calibration::{self, Factor, Source};
 
 /// The `[frontier]` table of `xtask/open-weight-sets.toml`.
@@ -27,6 +27,8 @@ pub(super) struct Rule {
 struct Reference {
     id: String,
     name: String,
+    /// Serving weight bytes in GB.
+    weight_gb: f64,
     sources: Vec<String>,
     basis: String,
     group: Vec<Group>,
@@ -42,12 +44,12 @@ struct ParameterSets {
     sources: BTreeMap<String, Source>,
 }
 
-/// `a_p`, `a_d` and `c0` of the frontier set.
+/// `a_p`, `a_d`, `c0`, `a_m` and `l_m` of the frontier set.
 fn envelope(
     input: &Input,
     weights: &price_calibration::Input,
     sets: &[Set],
-) -> anyhow::Result<[Factor; 3]> {
+) -> anyhow::Result<[Factor; 5]> {
     let rule = &input.frontier;
     let mut large = Vec::new();
     for (model, set) in input.model.iter().zip(sets) {
@@ -69,7 +71,14 @@ fn envelope(
     let mut references = Vec::new();
     for reference in &rule.reference {
         check(&format!("reference {}", reference.id), &reference.group)?;
-        let (values, _) = attention(&reference.group, &input.hardware.high)?;
+        let (mut values, _) = attention(&reference.group, &input.hardware.high)?;
+        let held = hold(
+            &reference.group,
+            reference.weight_gb,
+            &input.hardware.high,
+            &input.memory,
+        )?;
+        (values.a_m, values.l_m) = displaced(&held, &input.hardware.high, &input.memory);
         references.push(values.in_file_units());
     }
     let bands = bands(rule, &large);
@@ -114,6 +123,7 @@ fn envelope(
             basis: format!("{what} {bands}{from}"),
         }
     };
+    let [a_m, l_m] = held(input, &large, sets, &references, &bands);
     Ok([
         factor(
             |v| v.a_p,
@@ -127,7 +137,85 @@ fn envelope(
             |v| v.c0,
             "Reloading a cached token's key-value entries once per call, as the open-weight sets derive it from their configurations.",
         ),
+        a_m,
+        l_m,
     ])
+}
+
+/// `a_m` and `l_m`, which belong together: each band takes both from the
+/// one set and scenario whose `a_m` the rule picks, a median of an even
+/// count the midpoints of both.
+fn held(
+    input: &Input,
+    large: &[(&Model, &Set)],
+    sets: &[Set],
+    references: &[Values],
+    bands: &str,
+) -> [Factor; 2] {
+    let mut base: Vec<Values> = large.iter().map(|(_, set)| set.base).collect();
+    base.sort_by(|a, b| a.a_m.total_cmp(&b.a_m));
+    let middle = base.len() / 2;
+    let median = if base.len().is_multiple_of(2) {
+        let (a, b) = (base[middle - 1], base[middle]);
+        Values {
+            a_m: f64::midpoint(a.a_m, b.a_m),
+            l_m: f64::midpoint(a.l_m, b.l_m),
+            ..a
+        }
+    } else {
+        base[middle]
+    };
+    let lowest = sets
+        .iter()
+        .map(|set| set.low)
+        .min_by(|a, b| a.a_m.total_cmp(&b.a_m))
+        .unwrap_or_default();
+    let highest = large
+        .iter()
+        .map(|(_, set)| set.high)
+        .chain(references.iter().copied())
+        .max_by(|a, b| a.a_m.total_cmp(&b.a_m))
+        .unwrap_or_default();
+    let picks = [lowest, base[0], median, base[base.len() - 1], highest];
+    let mut sources: Vec<String> = Vec::new();
+    for id in input
+        .model
+        .iter()
+        .flat_map(|model| &model.sources)
+        .chain(
+            input
+                .frontier
+                .reference
+                .iter()
+                .flat_map(|reference| &reference.sources),
+        )
+        .chain(&input.hardware.sources)
+        .chain(&input.memory.sources)
+    {
+        if !sources.contains(id) {
+            sources.push(id.clone());
+        }
+    }
+    let factor = |pick: fn(&Values) -> f64, what: &str| Factor {
+        lower_bound: pick(&picks[0]),
+        low_case: pick(&picks[1]),
+        base_case: pick(&picks[2]),
+        high_case: pick(&picks[3]),
+        upper_bound: pick(&picks[4]),
+        label: "D".to_owned(),
+        sources: sources.clone(),
+        basis: format!("{what} {bands}"),
+    };
+    [
+        factor(
+            |v| v.a_m,
+            "Decode steps displaced by the context a sequence holds when accelerator memory caps the batch, per pair of an output token and an earlier token above l_m, as the open-weight sets derive it from their configurations and weights. It assumes memory binds, as when long agent sessions dominate a batch; where short requests keep memory free, the low case is closer.",
+        ),
+        factor(
+            |v| v.l_m,
+            "The context below which the batch at which b_out is taken still fits, from the same set and scenario as a_m in each band, so it falls as a_m rises.",
+        ),
+    ]
 }
 
 /// The five values of one term: the cases from the base scenario of the
@@ -199,10 +287,12 @@ pub fn render_parameter_sets(
         .iter_mut()
         .find(|set| set.id == "frontier")
         .context("`data/energy/parameter-sets.toml` has no frontier set")?;
-    let [a_p, a_d, c0] = envelope(input, weights, sets)?;
+    let [a_p, a_d, c0, a_m, l_m] = envelope(input, weights, sets)?;
     frontier.a_p_uj_per_pair = a_p;
     frontier.a_d_uj_per_pair = a_d;
     frontier.c0_mj_per_cached_token = c0;
+    frontier.a_m_uj_per_pair = Some(a_m);
+    frontier.l_m_tokens = Some(l_m);
     let mut text = String::new();
     let _ = writeln!(
         text,
@@ -211,9 +301,9 @@ pub fn render_parameter_sets(
          # The bounds are what non-disclosure leaves open, the low and high case\n\
          # the spread across documented architectures and hardware.\n\
          #\n\
-         # `cargo xtask open-weight-sets` writes the frontier set's a_p, a_d and\n\
-         # c0 from the open-weight sets. Every other value is edited here, and\n\
-         # the command keeps it.\n"
+         # `cargo xtask open-weight-sets` writes the frontier set's a_p, a_d,\n\
+         # c0, a_m and l_m from the open-weight sets. Every other value is\n\
+         # edited here, and the command keeps it.\n"
     );
     text.push_str(&toml::to_string(&file).context("the parameter sets as TOML")?);
     Ok(text)

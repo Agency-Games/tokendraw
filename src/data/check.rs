@@ -1,5 +1,5 @@
 use super::load::{Merged, Origin, Records, SHIPPED_RECOVERY, invalid};
-use super::records::{ClientAction, Five, Label, Model, Source};
+use super::records::{ClientAction, Five, Label, Model, ParameterSet, Source};
 use super::{
     Error, FALLBACK_PARAMETER_SET, FALLBACK_PROVIDER, FINDINGS, Kind, LONG_CONTEXT, MODEL_CHOICE,
 };
@@ -24,6 +24,7 @@ pub(super) fn check(merged: &Merged, origins: &[Origin]) -> Result<(), Error> {
             let minimum = if name == "idle" { 1.0 } else { 0.0 };
             check_five(origin, &what, &factor.five(), minimum)?;
         }
+        check_memory(sources, origin, id, set)?;
     }
     check_prices(merged, origins)?;
     check_models(merged, origins)?;
@@ -86,6 +87,53 @@ pub(super) fn check(merged: &Merged, origins: &[Origin]) -> Result<(), Error> {
             "data/providers.toml",
             format!("provider {FALLBACK_PROVIDER} is missing"),
         ));
+    }
+    Ok(())
+}
+
+/// The memory term needs both factors, and its threshold falls as the term rises.
+fn check_memory(
+    sources: &Records<Source>,
+    origin: &Origin,
+    id: &str,
+    set: &ParameterSet,
+) -> Result<(), Error> {
+    match (&set.a_m_uj_per_pair, &set.l_m_tokens) {
+        (None, None) => {}
+        (Some(a_m), Some(l_m)) => {
+            for (name, factor) in [("a_m_uj_per_pair", a_m), ("l_m_tokens", l_m)] {
+                let what = format!("parameter set {id}, {name}");
+                check_sources(sources, origin, &what, &factor.sources)?;
+                check_label(origin, &what, factor.label)?;
+            }
+            check_five(
+                origin,
+                &format!("parameter set {id}, a_m_uj_per_pair"),
+                &a_m.five(),
+                0.0,
+            )?;
+            // The threshold falls as the term rises.
+            let five = l_m.five();
+            if five
+                .values()
+                .iter()
+                .any(|value| !value.is_finite() || *value < 0.0)
+                || five.values().windows(2).any(|pair| pair[0] < pair[1])
+            {
+                return Err(invalid(
+                    origin,
+                    format!(
+                        "parameter set {id}, l_m_tokens needs finite values of at least 0 that fall from lower_bound to upper_bound"
+                    ),
+                ));
+            }
+        }
+        _ => {
+            return Err(invalid(
+                origin,
+                format!("parameter set {id} needs both a_m_uj_per_pair and l_m_tokens, or neither"),
+            ));
+        }
     }
     Ok(())
 }

@@ -1,6 +1,6 @@
 ---
 source: tests/cli.rs
-assertion_line: 1507
+assertion_line: 1511
 expression: stdout(&output)
 ---
 tokendraw report, all calls
@@ -21,14 +21,14 @@ Coverage        status      location
   pi            not found   ~/logs/pi/sessions
 
 Emissions, g CO2e   base case   low to high case   bounds
-  openai                 35.9   10 to 220          0.42 to 1,700
+  openai                 36.0   10 to 220          0.42 to 1,700
 
-  total                  35.9   10 to 220          0.42 to 1,700
+  total                  36.0   10 to 220          0.42 to 1,700
 
 These are cases, not confidence intervals: see `tokendraw report --help`.
 
 Projects, g CO2e   calls   base case   low to high case   bounds
-  unresolved          34        35.9   10 to 220          0.42 to 1,700
+  unresolved          34        36.0   10 to 220          0.42 to 1,700
 
 These are cases, not confidence intervals: see `tokendraw report --help`.
 
@@ -37,6 +37,7 @@ list them with the labels that would assign them.
 
 Where the energy goes (base case)
   rereading the context               9%
+  holding the context in memory       <1%
   calls above 200,000 cached tokens   0%
 
 fixed-context

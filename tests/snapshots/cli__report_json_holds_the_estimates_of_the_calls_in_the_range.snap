@@ -10,8 +10,8 @@ expression: without_platform(&stdout(&output))?
     "arch": "<arch>"
   },
   "data_version": {
-    "id": "2026-12-14",
-    "shipped_sha256": "367e041330c7200691a64ab6c0f9242870c04d76c9e84258238e8e32f065c8e9",
+    "id": "2026-12-15",
+    "shipped_sha256": "c8f071e77977baaf6277a08e68f546c8d44cae1e1bb522ef4fce3e28f8ef192d",
     "overrides": []
   },
   "period": {
@@ -227,8 +227,8 @@ expression: without_platform(&stdout(&output))?
       "lower_bound": 1.531362643255934,
       "low_case": 3.048838437388318,
       "base_case": 8.233005888881797,
-      "high_case": 35.665180961953865,
-      "upper_bound": 211.78672932941527
+      "high_case": 35.743006951315884,
+      "upper_bound": 212.96887458249338
     },
     {
       "layer": "L1",
@@ -240,8 +240,8 @@ expression: without_platform(&stdout(&output))?
       "lower_bound": 0.12644278705782952,
       "low_case": 0.31832291297881093,
       "base_case": 1.2913075071566935,
-      "high_case": 6.5310110112983235,
-      "upper_bound": 76.02600540030294
+      "high_case": 6.5457839148908965,
+      "upper_bound": 76.45036523474121
     },
     {
       "layer": "L1",
@@ -253,8 +253,8 @@ expression: without_platform(&stdout(&output))?
       "lower_bound": 0.04239143800889847,
       "low_case": 0.8879792644066998,
       "base_case": 2.9958344392894802,
-      "high_case": 18.7466058948655,
-      "upper_bound": 143.28622435085254
+      "high_case": 18.785894526126892,
+      "upper_bound": 144.0921575097196
     }
   ],
   "sums": [],
@@ -268,21 +268,21 @@ expression: without_platform(&stdout(&output))?
         "low_case": 0.11845514615593755,
         "base_case": 0.3137078288262466,
         "high_case": 1.3797303927355433,
-        "upper_bound": 8.921305566518452
+        "upper_bound": 8.922003074316251
       },
       "energy_facility_wh": {
         "lower_bound": 0.00472097633335027,
         "low_case": 0.009780700141315952,
         "base_case": 0.032355515977594944,
         "high_case": 0.16944057454647013,
-        "upper_bound": 3.2025199469553423
+        "upper_bound": 3.2027703343699363
       },
       "emissions_g": {
         "lower_bound": 0.001586984520313692,
         "low_case": 0.03169421427092112,
         "base_case": 0.12568759060793616,
         "high_case": 0.8869941762298625,
-        "upper_bound": 6.015573894364426
+        "upper_bound": 6.0160442189899275
       },
       "energy_quality": "D",
       "emissions_quality": "D",
@@ -313,21 +313,21 @@ expression: without_platform(&stdout(&output))?
         "low_case": 0.03577395622422578,
         "base_case": 0.11812543437482668,
         "high_case": 0.27971410011217923,
-        "upper_bound": 0.7595314622345216
+        "upper_bound": 0.7734917249732173
       },
       "energy_facility_wh": {
         "lower_bound": 0.0014755049436000012,
         "low_case": 0.0029538128992480026,
         "base_case": 0.04240400208327112,
         "high_case": 0.10041018978385922,
-        "upper_bound": 0.27265231977649496
+        "upper_bound": 0.27766369614423186
       },
       "emissions_g": {
         "lower_bound": 0.00038293632250756444,
         "low_case": 0.002047772802187132,
         "base_case": 0.04586893304578583,
         "high_case": 0.17982120210961722,
-        "upper_bound": 0.9920620193976205
+        "upper_bound": 1.010296216573768
       },
       "energy_quality": "D",
       "emissions_quality": "D",
@@ -357,22 +357,22 @@ expression: without_platform(&stdout(&output))?
         "lower_bound": 0.1850860791485025,
         "low_case": 0.1850860791485025,
         "base_case": 0.3886472035055823,
-        "high_case": 0.7219747818595922,
-        "upper_bound": 1.016112655950537
+        "high_case": 0.726109812942944,
+        "upper_bound": 1.021932329327106
       },
       "energy_facility_wh": {
         "lower_bound": 0.015282336810426825,
         "low_case": 0.015282336810426825,
         "base_case": 0.13951438074559366,
-        "high_case": 0.25917043451369975,
-        "upper_bound": 0.36475838931557736
+        "high_case": 0.260654804646185,
+        "upper_bound": 0.3668475028353715
       },
       "emissions_g": {
         "lower_bound": 0.0051372492128458356,
         "low_case": 0.01059469734261858,
         "base_case": 0.02224694322306654,
-        "high_case": 0.04132728046320677,
-        "upper_bound": 0.6851576511188554
+        "high_case": 0.041563977912479996,
+        "upper_bound": 0.6890818161389624
       },
       "energy_quality": "D",
       "emissions_quality": "D",
@@ -402,22 +402,22 @@ expression: without_platform(&stdout(&output))?
         "lower_bound": 1.2712302908643671,
         "low_case": 2.7095232558596516,
         "base_case": 7.412525422175141,
-        "high_case": 33.28376168724655,
-        "upper_bound": 201.08977964471177
+        "high_case": 33.357452645525214,
+        "upper_bound": 202.2514474538768
       },
       "energy_facility_wh": {
         "lower_bound": 0.1049639689704524,
         "low_case": 0.29030606312782015,
         "base_case": 1.0770336083502337,
-        "high_case": 6.001989812454295,
-        "upper_bound": 72.1860747442555
+        "high_case": 6.015278345914383,
+        "upper_bound": 72.60308370139168
       },
       "emissions_g": {
         "lower_bound": 0.03528426795323138,
         "low_case": 0.843642579990973,
         "base_case": 2.8020309724126915,
-        "high_case": 17.63846323606281,
-        "upper_bound": 135.59343078597163
+        "high_case": 17.677515169874926,
+        "upper_bound": 136.37673525801696
       },
       "energy_quality": "D",
       "emissions_quality": "D",
@@ -497,8 +497,8 @@ expression: without_platform(&stdout(&output))?
       "lower_bound": 0.04239143800889847,
       "low_case": 0.8879792644066998,
       "base_case": 2.9958344392894802,
-      "high_case": 18.7466058948655,
-      "upper_bound": 143.28622435085254
+      "high_case": 18.785894526126892,
+      "upper_bound": 144.0921575097196
     }
   },
   "breakdown": [
@@ -506,6 +506,11 @@ expression: without_platform(&stdout(&output))?
       "name": "context_terms",
       "share_of_base_case": 0.013998040438959981,
       "signal": "model terms a_p, a_d, c0"
+    },
+    {
+      "name": "memory_terms",
+      "share_of_base_case": 0.0,
+      "signal": "model term a_m"
     },
     {
       "name": "calls_above_cached_tokens",

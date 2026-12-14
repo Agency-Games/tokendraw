@@ -357,9 +357,12 @@ pub fn run(args: &ReportArgs, data: &Data, config: Config, today: Date) -> Resul
         scope,
     )?;
     let providers = ledger.providers(args.since, args.until, scope)?;
+    let models = ledger.models()?;
+    let memory = estimate::memory_thresholds(data, models.iter().map(String::as_str));
     let split = Split {
         cached_above: Some(data.long_context_tokens()),
         fixed: true,
+        memory: memory.clone(),
     };
     let usage = ledger.usage(args.since, args.until, scope, &split)?;
     let by_project = match scope {
@@ -370,6 +373,7 @@ pub fn run(args: &ReportArgs, data: &Data, config: Config, today: Date) -> Resul
             &Split {
                 cached_above: None,
                 fixed: false,
+                memory,
             },
         )?),
     };
@@ -594,6 +598,12 @@ fn breakdown(l1: &L1, long_context: u64) -> Option<Vec<Part>> {
             share_of_base_case: share(parts.context_terms),
             threshold_cached_tokens: None,
             signal: "model terms a_p, a_d, c0",
+        },
+        Part::Share {
+            name: "memory_terms",
+            share_of_base_case: share(parts.memory_terms),
+            threshold_cached_tokens: None,
+            signal: "model term a_m",
         },
         Part::Share {
             name: "calls_above_cached_tokens",

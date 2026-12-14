@@ -3,9 +3,9 @@
 # The bounds are what non-disclosure leaves open, the low and high case
 # the spread across documented architectures and hardware.
 #
-# `cargo xtask open-weight-sets` writes the frontier set's a_p, a_d and
-# c0 from the open-weight sets. Every other value is edited here, and
-# the command keeps it.
+# `cargo xtask open-weight-sets` writes the frontier set's a_p, a_d,
+# c0, a_m and l_m from the open-weight sets. Every other value is
+# edited here, and the command keeps it.
 
 [[parameter_set]]
 id = "frontier"
@@ -61,6 +61,26 @@ upper_bound = 0.9746620416
 label = "D"
 sources = ["config-deepseek-v4-pro", "card-deepseek-v4-pro", "config-glm-5-3", "config-kimi-k3", "config-qwen3-8-2-4t-a95b", "config-llama-3-3-70b-instruct", "config-deepseek-v4-1-flash", "card-deepseek-v4-1-flash", "llama-3-herd", "deepseek-v3-hardware", "mlenergy-v3", "flashmla"]
 basis = "Reloading a cached token's key-value entries once per call, as the open-weight sets derive it from their configurations. Low case, base case and high case: the lowest, the median and the highest base case of the open-weight sets with at least 40 billion active parameters: DeepSeek V4 Pro, GLM 5.3, Kimi K3, Qwen3.8-2.4T-A95B, Llama 3.3 70B Instruct. Lower bound: the lowest lower bound of every open-weight set. Upper bound: the highest upper bound of those sets and of Llama 3.1 405B on the high scenario. No lab discloses the attention design of its closed models, so this assumes a closed model's attention is no less efficient than the median documented large open-weight model. Llama 3.1 405B: 126 full grouped-query attention layers, 128 query heads, 8 key-value heads, head width 128; dense. KV in BF16, 516,096 bytes per token. The lower bound is DeepSeek V4.1 Flash's."
+
+[parameter_set.a_m_uj_per_pair]
+lower_bound = 0.13277422728917843
+low_case = 0.7622652528512708
+base_case = 12.19591235025049
+high_case = 23.894208547008546
+upper_bound = 148.48641542168673
+label = "D"
+sources = ["config-deepseek-v4-pro", "card-deepseek-v4-pro", "config-deepseek-v4-1-flash", "card-deepseek-v4-1-flash", "config-glm-5-3", "config-kimi-k3", "config-gpt-oss-120b", "config-qwen3-5-397b-a17b", "config-qwen3-8-2-4t-a95b", "config-llama-3-3-70b-instruct", "config-minimax-m3", "config-mimo-v2-6-flash", "llama-3-herd", "deepseek-v3-hardware", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "Decode steps displaced by the context a sequence holds when accelerator memory caps the batch, per pair of an output token and an earlier token above l_m, as the open-weight sets derive it from their configurations and weights. It assumes memory binds, as when long agent sessions dominate a batch; where short requests keep memory free, the low case is closer. Low case, base case and high case: the lowest, the median and the highest base case of the open-weight sets with at least 40 billion active parameters: DeepSeek V4 Pro, GLM 5.3, Kimi K3, Qwen3.8-2.4T-A95B, Llama 3.3 70B Instruct. Lower bound: the lowest lower bound of every open-weight set. Upper bound: the highest upper bound of those sets and of Llama 3.1 405B on the high scenario. No lab discloses the attention design of its closed models, so this assumes a closed model's attention is no less efficient than the median documented large open-weight model. Llama 3.1 405B: 126 full grouped-query attention layers, 128 query heads, 8 key-value heads, head width 128; dense. KV in BF16, 516,096 bytes per token."
+
+[parameter_set.l_m_tokens]
+lower_bound = 1074267.6178428705
+low_case = 247167.86707170383
+base_case = 14077.421883217707
+high_case = 4164.32371695023
+upper_bound = 1026.819760164991
+label = "D"
+sources = ["config-deepseek-v4-pro", "card-deepseek-v4-pro", "config-deepseek-v4-1-flash", "card-deepseek-v4-1-flash", "config-glm-5-3", "config-kimi-k3", "config-gpt-oss-120b", "config-qwen3-5-397b-a17b", "config-qwen3-8-2-4t-a95b", "config-llama-3-3-70b-instruct", "config-minimax-m3", "config-mimo-v2-6-flash", "llama-3-herd", "deepseek-v3-hardware", "mlenergy-v3", "flashmla", "deepseek-fleet", "nvidia-gb200-nvl72", "nvidia-dgx-b200", "nvidia-h100", "mlenergy-v3-data", "hf-weight-sizes"]
+basis = "The context below which the batch at which b_out is taken still fits, from the same set and scenario as a_m in each band, so it falls as a_m rises. Low case, base case and high case: the lowest, the median and the highest base case of the open-weight sets with at least 40 billion active parameters: DeepSeek V4 Pro, GLM 5.3, Kimi K3, Qwen3.8-2.4T-A95B, Llama 3.3 70B Instruct. Lower bound: the lowest lower bound of every open-weight set. Upper bound: the highest upper bound of those sets and of Llama 3.1 405B on the high scenario. No lab discloses the attention design of its closed models, so this assumes a closed model's attention is no less efficient than the median documented large open-weight model. Llama 3.1 405B: 126 full grouped-query attention layers, 128 query heads, 8 key-value heads, head width 128; dense. KV in BF16, 516,096 bytes per token."
 
 [parameter_set.idle]
 lower_bound = 1.0

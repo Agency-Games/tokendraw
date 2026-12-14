@@ -1,7 +1,8 @@
 //! Layer L1, inference electricity.
 //!
 //! Node energy at load is
-//! `a_p * prefill_pairs + a_d * decode_pairs + b_in * n_new + b_out * n_out + c0 * L`;
+//! `a_p * prefill_pairs + a_d * decode_pairs + b_in * n_new + b_out * n_out + c0 * L`,
+//! plus `a_m * memory_pairs` for a set with the memory term;
 //! IT energy is node energy times `idle`, facility energy IT energy times
 //! (PUE - 1), and emissions energy times the provider's grid intensity.
 //! Every product pairs like bands: lower bound with lower bound, and so on.
@@ -40,6 +41,8 @@ pub struct Group {
 pub struct Breakdown {
     /// The terms that grow with the context: `a_p`, `a_d` and `c0`.
     pub context_terms: WattHours,
+    /// The memory term `a_m`: decode steps a long context displaces.
+    pub memory_terms: WattHours,
     /// The calls whose cache-read tokens exceed the threshold the usage was
     /// split by.
     pub cached_above: WattHours,
@@ -142,7 +145,7 @@ pub fn l1(data: &Data, usage: &[Usage]) -> L1 {
             .emissions_quality
             .max(Some(energy_label.max(grid_quality)));
         let pue = provider.provider.pue.five();
-        let (node, context) = node(set, &Load::of(row));
+        let (node, context, memory) = node(set, &Load::of(row));
         let it = node.zip(&set.idle.five(), |node, idle| node * idle);
         let facility = it.zip(&pue, |it, pue| WattHours(it * (pue - 1.0)));
         let energy = it.zip(&pue, |it, pue| it * pue);
@@ -173,6 +176,8 @@ pub fn l1(data: &Data, usage: &[Usage]) -> L1 {
         let base_case = WattHours(energy.base_case.0);
         breakdown.context_terms =
             breakdown.context_terms + WattHours(context * set.idle.base_case * pue.base_case);
+        breakdown.memory_terms =
+            breakdown.memory_terms + WattHours(memory * set.idle.base_case * pue.base_case);
         if row.cached_above {
             breakdown.cached_above = breakdown.cached_above + base_case;
             let client = breakdown
@@ -255,7 +260,7 @@ fn add_fixed(
     if without.fixed.0 == 0 {
         return;
     }
-    let (node, _) = node(set, &Load::without_fixed(row));
+    let (node, _, _) = node(set, &Load::without_fixed(row));
     fixed.tokens = Tokens(fixed.tokens.0 + without.fixed.0);
     fixed.energy = fixed.energy + WattHours(energy.0 - node.base_case * set.idle.base_case * pue);
 }
@@ -310,6 +315,7 @@ struct Load {
     output: f64,
     prefill_pairs: f64,
     decode_pairs: f64,
+    memory_pairs: [f64; 5],
 }
 
 #[expect(
@@ -324,6 +330,7 @@ impl Load {
             output: usage.output.0 as f64,
             prefill_pairs: usage.prefill_pairs,
             decode_pairs: usage.decode_pairs,
+            memory_pairs: usage.memory_pairs,
         }
     }
 
@@ -335,12 +342,14 @@ impl Load {
             output: usage.output.0 as f64,
             prefill_pairs: without.prefill_pairs,
             decode_pairs: without.decode_pairs,
+            memory_pairs: without.memory_pairs,
         }
     }
 }
 
-/// In Wh, with the base case value of the context terms.
-fn node(set: &ParameterSet, usage: &Load) -> (Five<f64>, f64) {
+/// In Wh, with the base case values of the context terms and the memory
+/// term.
+fn node(set: &ParameterSet, usage: &Load) -> (Five<f64>, f64, f64) {
     let (cache_read, new_input, output) = (usage.cache_read, usage.new_input, usage.output);
     let term =
         |factor: &Factor, unit: f64, count: f64| factor.five().map(|value| value * unit * count);
@@ -363,25 +372,70 @@ fn node(set: &ParameterSet, usage: &Load) -> (Five<f64>, f64) {
             cache_read,
         ),
     ];
-    let total = terms
-        .iter()
-        .fold(Five::same(0.0), |total, term| total.zip(term, |a, b| a + b))
-        .map(|joules| joules / JOULES_PER_WATT_HOUR);
     let [a_p, a_d, _, _, c0] = &terms;
     let context = (a_p.base_case + a_d.base_case + c0.base_case) / JOULES_PER_WATT_HOUR;
-    (total, context)
+    let memory = match set.memory() {
+        Some((a_m, _)) => {
+            let [lower_bound, low_case, base_case, high_case, upper_bound] = usage.memory_pairs;
+            let pairs = Five {
+                lower_bound,
+                low_case,
+                base_case,
+                high_case,
+                upper_bound,
+            };
+            a_m.five()
+                .zip(&pairs, |value, pairs| value * JOULES_PER_MICROJOULE * pairs)
+        }
+        None => Five::same(0.0),
+    };
+    let total = terms
+        .iter()
+        .chain([&memory])
+        .fold(Five::same(0.0), |total, term| total.zip(term, |a, b| a + b))
+        .map(|joules| joules / JOULES_PER_WATT_HOUR);
+    (total, context, memory.base_case / JOULES_PER_WATT_HOUR)
+}
+
+/// By model name, the thresholds `l_m` of the sets of `models` with the
+/// memory term, as [`crate::ledger::Split::memory`] takes them.
+#[must_use]
+pub fn memory_thresholds<'a>(
+    data: &Data,
+    models: impl IntoIterator<Item = &'a str>,
+) -> BTreeMap<String, [f64; 5]> {
+    models
+        .into_iter()
+        .filter_map(|model| {
+            let (_, l_m) = data.parameter_set(model).record.memory()?;
+            let five = l_m.five();
+            Some((
+                model.to_owned(),
+                [
+                    five.lower_bound,
+                    five.low_case,
+                    five.base_case,
+                    five.high_case,
+                    five.upper_bound,
+                ],
+            ))
+        })
+        .collect()
 }
 
 pub fn parameter_label(set: &ParameterSet) -> Label {
     [
-        &set.a_p_uj_per_pair,
-        &set.a_d_uj_per_pair,
-        &set.b_in_j_per_token,
-        &set.b_out_j_per_token,
-        &set.c0_mj_per_cached_token,
-        &set.idle,
+        Some(&set.a_p_uj_per_pair),
+        Some(&set.a_d_uj_per_pair),
+        Some(&set.b_in_j_per_token),
+        Some(&set.b_out_j_per_token),
+        Some(&set.c0_mj_per_cached_token),
+        Some(&set.idle),
+        set.a_m_uj_per_pair.as_ref(),
+        set.l_m_tokens.as_ref(),
     ]
     .iter()
+    .flatten()
     .map(|factor| factor.label)
     .max()
     .unwrap_or(Label::M)

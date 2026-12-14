@@ -215,6 +215,20 @@ fn write_breakdown(out: &mut impl Write, report: &Report) -> io::Result<()> {
                 percent(*share_of_base_case),
             ),
             Part::Share {
+                name: "memory_terms",
+                share_of_base_case,
+                ..
+            } => {
+                // Only data with the memory term has this line.
+                if *share_of_base_case <= 0.0 {
+                    continue;
+                }
+                (
+                    "holding the context in memory".to_owned(),
+                    percent(*share_of_base_case),
+                )
+            }
+            Part::Share {
                 share_of_base_case,
                 threshold_cached_tokens,
                 ..

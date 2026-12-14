@@ -10,8 +10,8 @@ expression: without_platform(&json)?
     "arch": "<arch>"
   },
   "data_version": {
-    "id": "2026-12-14",
-    "shipped_sha256": "367e041330c7200691a64ab6c0f9242870c04d76c9e84258238e8e32f065c8e9",
+    "id": "2026-12-15",
+    "shipped_sha256": "c8f071e77977baaf6277a08e68f546c8d44cae1e1bb522ef4fce3e28f8ef192d",
     "overrides": [
       {
         "path": "override 1",
@@ -276,7 +276,7 @@ expression: without_platform(&json)?
       "low_case": 0.18857213964811198,
       "base_case": 0.4633538797489788,
       "high_case": 1.611946799495249,
-      "upper_bound": 6.606685123419094
+      "upper_bound": 6.627261541004193
     },
     {
       "layer": "L1",
@@ -302,7 +302,7 @@ expression: without_platform(&json)?
       "low_case": 0.07542885585924479,
       "base_case": 0.18534155189959148,
       "high_case": 0.6447787197980996,
-      "upper_bound": 2.6426740493676375
+      "upper_bound": 2.650904616401677
     }
   ],
   "sums": [],
@@ -316,7 +316,7 @@ expression: without_platform(&json)?
         "low_case": 0.18857213964811198,
         "base_case": 0.4633538797489788,
         "high_case": 1.611946799495249,
-        "upper_bound": 6.606685123419094
+        "upper_bound": 6.627261541004193
       },
       "energy_facility_wh": {
         "lower_bound": 0.0,
@@ -330,7 +330,7 @@ expression: without_platform(&json)?
         "low_case": 0.07542885585924479,
         "base_case": 0.18534155189959148,
         "high_case": 0.6447787197980996,
-        "upper_bound": 2.6426740493676375
+        "upper_bound": 2.650904616401677
       },
       "energy_quality": "D",
       "emissions_quality": "D",
@@ -403,7 +403,7 @@ expression: without_platform(&json)?
         "low_case": 0.0338494191813212,
         "base_case": 0.08827222114684259,
         "high_case": 0.3875445500391112,
-        "upper_bound": 1.8178224637885858
+        "upper_bound": 1.824673197450502
       }
     },
     {
@@ -420,7 +420,7 @@ expression: without_platform(&json)?
         "low_case": 0.005898935316470266,
         "base_case": 0.015348000997726666,
         "high_case": 0.06690147714586842,
-        "upper_bound": 0.3145464843683137
+        "upper_bound": 0.3149326190938846
       }
     }
   ],
@@ -433,7 +433,7 @@ expression: without_platform(&json)?
       "low_case": 0.03568050136145333,
       "base_case": 0.08172132975502223,
       "high_case": 0.19033269261312002,
-      "upper_bound": 0.5103051012107378
+      "upper_bound": 0.5112987998572899
     }
   },
   "breakdown": [
@@ -441,6 +441,11 @@ expression: without_platform(&json)?
       "name": "context_terms",
       "share_of_base_case": 0.007062479656167259,
       "signal": "model terms a_p, a_d, c0"
+    },
+    {
+      "name": "memory_terms",
+      "share_of_base_case": 0.0,
+      "signal": "model term a_m"
     },
     {
       "name": "calls_above_cached_tokens",

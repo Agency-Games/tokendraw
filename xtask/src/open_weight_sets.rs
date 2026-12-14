@@ -11,6 +11,12 @@
 //! same per token beyond the cap and goes into `b_in` and `b_out` at the
 //! cap. Each scenario gives one value; the bounds and the low and high case
 //! are the low and the high scenario, the base case the base scenario.
+//!
+//! A further decode term, `a_m * n_out * max(0, L + n_new + n_out / 2 - l_m)`,
+//! charges the fixed work of decode steps that a long context displaces when
+//! accelerator memory caps the batch: `a_m` from the bytes a context token
+//! holds, the weights per GPU and the memory left for the cache; `l_m` the
+//! context below which the reference batch still fits.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -26,6 +32,7 @@ use crate::price_calibration::{self, Factor, Source};
 #[serde(deny_unknown_fields)]
 pub struct Input {
     hardware: Hardware,
+    memory: Memory,
     frontier: frontier::Rule,
     #[serde(default)]
     sources: BTreeMap<String, Source>,
@@ -49,6 +56,26 @@ struct Scenario {
     e_flop_pj: f64,
     e_byte_pj: f64,
     reload_nj_per_byte: f64,
+    /// Accelerator memory per GPU.
+    hbm_gb: f64,
+    /// Fixed work per decode step other than reading the weights, in GB of
+    /// weight reads that cost the same.
+    fixed_gb: f64,
+}
+
+/// How a replica holds its weights and cache, for `a_m` and `l_m`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Memory {
+    sources: Vec<String>,
+    basis: String,
+    /// The share of accelerator memory a serving engine allocates.
+    usable_share: f64,
+    /// A replica spans the fewest nodes that keep weights to this share.
+    max_weight_share: f64,
+    gpus_per_node: u32,
+    /// Sequences per GPU at the operating point of the weight anchor.
+    reference_batch: f64,
 }
 
 #[derive(Deserialize)]
@@ -57,6 +84,8 @@ struct Model {
     id: String,
     name: String,
     hf_repo: String,
+    /// Serving weight bytes in GB.
+    weight_gb: f64,
     sources: Vec<String>,
     basis: String,
     group: Vec<Group>,
@@ -109,8 +138,8 @@ enum Layout {
     Linear,
 }
 
-/// One model's five parameters on one scenario, in the units of the data
-/// files: uJ per pair, J per token, mJ per cached token.
+/// One model's parameters on one scenario, in the units of the data
+/// files: uJ per pair, J per token, mJ per cached token, tokens.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Values {
     pub a_p: f64,
@@ -118,6 +147,8 @@ pub struct Values {
     pub b_in: f64,
     pub b_out: f64,
     pub c0: f64,
+    pub a_m: f64,
+    pub l_m: f64,
 }
 
 /// The parts of a scenario's values that a basis names.
@@ -129,6 +160,22 @@ struct Parts {
     weights_out: f64,
     /// Key-value bytes a token stores over all layers.
     stored_bytes: f64,
+    held: Held,
+}
+
+/// What a replica holds in accelerator memory on one scenario.
+#[derive(Clone, Copy, Debug, Default)]
+struct Held {
+    /// Key-value bytes per context token over all layers, as held in
+    /// memory: compressed entries over their ratio, indexer keys included,
+    /// sliding windows and linear states not.
+    bytes_per_token: f64,
+    /// Bytes per sequence whatever its length: sliding windows and states.
+    bytes_per_sequence: f64,
+    gpus: f64,
+    /// Weight bytes per GPU and the bytes left for the cache.
+    weights: f64,
+    free: f64,
 }
 
 /// A parameter set in the schema of the data files.
@@ -143,6 +190,10 @@ struct Record {
     b_in_j_per_token: Factor,
     b_out_j_per_token: Factor,
     c0_mj_per_cached_token: Factor,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    a_m_uj_per_pair: Option<Factor>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    l_m_tokens: Option<Factor>,
     idle: Factor,
 }
 
@@ -154,6 +205,7 @@ struct Output {
 
 const PJ: f64 = 1e-12;
 const NJ: f64 = 1e-9;
+const GB: f64 = 1e9;
 
 impl Group {
     fn need<T: Copy>(value: Option<T>, field: &str) -> anyhow::Result<T> {
@@ -306,8 +358,11 @@ fn values(
     anchor: &price_calibration::Anchor,
     scenario: &Scenario,
     weight_factor: f64,
+    memory: &Memory,
 ) -> anyhow::Result<Parts> {
     let (mut v, stored) = attention(&model.group, scenario)?;
+    let held = hold(&model.group, model.weight_gb, scenario, memory)?;
+    (v.a_m, v.l_m) = displaced(&held, scenario, memory);
     let factor = weight_factor / anchor.active_b;
     let weights_in = anchor.in_j * weights.active_prefill_b.unwrap_or(weights.active_b) * factor;
     let weights_out = anchor.out_j * weights.active_b * factor;
@@ -318,7 +373,85 @@ fn values(
         weights_in,
         weights_out,
         stored_bytes: stored,
+        held,
     })
+}
+
+/// Key-value bytes per context token and per sequence that `groups` hold in
+/// accelerator memory.
+fn occupancy(groups: &[Group]) -> anyhow::Result<(f64, f64)> {
+    let (mut per_token, mut per_sequence) = (0.0, 0.0);
+    for group in groups {
+        let layers = f64::from(group.layers);
+        if group.kind == Kind::Linear {
+            per_sequence += layers
+                * f64::from(group.heads)
+                * f64::from(Group::need(group.qk_dim, "qk_dim")?)
+                * f64::from(Group::need(group.v_dim, "v_dim")?)
+                * Group::need(group.state_bytes, "state_bytes")?;
+            continue;
+        }
+        let (_, _, entry) = group.layout()?;
+        let window = f64::from(group.window.unwrap_or(0));
+        let ratio = f64::from(group.ratio.unwrap_or(1));
+        match group.kind {
+            Kind::Sliding => per_sequence += layers * window * entry,
+            Kind::Compressed => {
+                per_token += layers * entry / ratio;
+                per_sequence += layers * window * entry;
+            }
+            // Sparse selection reads few entries but keeps them all.
+            _ => per_token += layers * entry,
+        }
+        if let (Some(dim), Some(bits), Some(index_layers)) =
+            (group.index_dim, group.index_bits, group.index_layers)
+        {
+            per_token += f64::from(index_layers) * f64::from(dim) * f64::from(bits) / 8.0 / ratio;
+        }
+    }
+    Ok((per_token, per_sequence))
+}
+
+/// What a replica of a model with `weight_gb` of weights holds per GPU on
+/// `scenario`: the fewest nodes that keep weights to the maximum share.
+fn hold(
+    groups: &[Group],
+    weight_gb: f64,
+    scenario: &Scenario,
+    memory: &Memory,
+) -> anyhow::Result<Held> {
+    let (bytes_per_token, bytes_per_sequence) = occupancy(groups)?;
+    let hbm = scenario.hbm_gb * GB;
+    let node = f64::from(memory.gpus_per_node);
+    let gpus = (weight_gb * GB / (memory.max_weight_share * hbm * node))
+        .ceil()
+        .max(1.0)
+        * node;
+    let weights = weight_gb * GB / gpus;
+    Ok(Held {
+        bytes_per_token,
+        bytes_per_sequence,
+        gpus,
+        weights,
+        free: memory.usable_share * hbm - weights,
+    })
+}
+
+/// `a_m` in joules per pair and `l_m` in tokens: a sequence holding `c`
+/// context tokens displaces `c * bytes_per_token / free` of a GPU's batch,
+/// whose fixed work per step is the weight reads and other fixed work at
+/// the scenario's energy per byte. Below `l_m` the reference batch fits, and
+/// `b_out`, taken at that batch, already holds the fixed work.
+fn displaced(held: &Held, scenario: &Scenario, memory: &Memory) -> (f64, f64) {
+    if held.bytes_per_token <= 0.0 {
+        return (0.0, 0.0);
+    }
+    let fixed = scenario.e_byte_pj * PJ * (held.weights + scenario.fixed_gb * GB);
+    let a_m = fixed * held.bytes_per_token / held.free;
+    let l_m = ((held.free / memory.reference_batch - held.bytes_per_sequence)
+        / held.bytes_per_token)
+        .max(0.0);
+    (a_m, l_m)
 }
 
 /// The attention and reload energy of `groups` on one scenario, in joules,
@@ -404,6 +537,7 @@ impl Values {
             a_p: self.a_p * 1e6,
             a_d: self.a_d * 1e6,
             c0: self.c0 * 1e3,
+            a_m: self.a_m * 1e6,
             ..self
         }
     }
@@ -435,6 +569,17 @@ pub fn compute(input: &Input, weights: &price_calibration::Input) -> anyhow::Res
             );
         }
     }
+    let memory = &input.memory;
+    if !(0.0 < memory.max_weight_share
+        && memory.max_weight_share < memory.usable_share
+        && memory.usable_share <= 1.0
+        && memory.reference_batch > 0.0
+        && memory.gpus_per_node > 0)
+    {
+        bail!(
+            "`[memory]` needs 0 < max_weight_share < usable_share <= 1, a reference_batch above 0 and gpus_per_node above 0"
+        );
+    }
     let hardware = &weights.hardware;
     input
         .model
@@ -451,7 +596,16 @@ pub fn compute(input: &Input, weights: &price_calibration::Input) -> anyhow::Res
                         model.id
                     )
                 })?;
-            let on = |scenario, factor| values(model, active, &weights.anchor, scenario, factor);
+            let on = |scenario, factor| {
+                values(
+                    model,
+                    active,
+                    &weights.anchor,
+                    scenario,
+                    factor,
+                    &input.memory,
+                )
+            };
             let parts = [
                 on(&input.hardware.low, hardware.low)?,
                 on(&input.hardware.base, hardware.base)?,
@@ -509,6 +663,7 @@ const BANDS: &str =
 
 struct Common<'a> {
     hardware: &'a Hardware,
+    memory: &'a Memory,
     weights: &'a price_calibration::Input,
     scenarios: String,
     idle: Factor,
@@ -623,9 +778,62 @@ impl Common<'_> {
                     expand.1,
                 ),
             ),
+            a_m_uj_per_pair: Some(factor(
+                set,
+                |v| v.a_m,
+                held_sources(model, hw, self.memory),
+                format!(
+                    "Decode steps displaced by the context a sequence holds when accelerator memory caps the batch, per pair of an output token and an earlier token above l_m: the fixed work of a step (reading the weights and {} / {} / {} GB of other fixed work at the scenario's energy per byte, on {} / {} / {} GB of memory per GPU) times the share of a GPU's cache memory one context token holds. Base scenario: {:.0} bytes per context token{}, {:.1} GB of weights and {:.1} GB left for the cache per GPU on {:.0} GPUs, {:.4} uJ. {BANDS} {}",
+                    hw.low.fixed_gb,
+                    hw.base.fixed_gb,
+                    hw.high.fixed_gb,
+                    hw.low.hbm_gb,
+                    hw.base.hbm_gb,
+                    hw.high.hbm_gb,
+                    base.held.bytes_per_token,
+                    if base.held.bytes_per_sequence > 0.0 {
+                        format!(
+                            " and {:.1} MB per sequence",
+                            base.held.bytes_per_sequence / 1e6
+                        )
+                    } else {
+                        String::new()
+                    },
+                    base.held.weights / GB,
+                    base.held.free / GB,
+                    base.held.gpus,
+                    base.values.a_m,
+                    self.memory.basis,
+                ),
+            )),
+            l_m_tokens: Some(factor(
+                set,
+                |v| v.l_m,
+                held_sources(model, hw, self.memory),
+                format!(
+                    "The context below which {} sequences per GPU, the batch at which b_out is taken, still fit in the memory left for the cache, so that b_out already holds the fixed work of a step: {:.0} tokens base case. Falls as a_m rises. {BANDS}",
+                    self.memory.reference_batch, base.values.l_m,
+                ),
+            )),
             idle: self.idle.clone(),
         })
     }
+}
+
+/// The sources of `a_m` and `l_m`: the layout, the hardware and the memory.
+fn held_sources(model: &Model, hardware: &Hardware, memory: &Memory) -> Vec<String> {
+    let mut sources: Vec<String> = Vec::new();
+    for id in model
+        .sources
+        .iter()
+        .chain(&hardware.sources)
+        .chain(&memory.sources)
+    {
+        if !sources.contains(id) {
+            sources.push(id.clone());
+        }
+    }
+    sources
 }
 
 pub fn render(
@@ -638,6 +846,7 @@ pub fn render(
     let hw = &input.hardware;
     let common = Common {
         hardware: hw,
+        memory: &input.memory,
         weights,
         scenarios: format!(
             "Scenarios: low {} ({} pJ per FLOP, {} pJ per byte), base {} ({} pJ, {} pJ), high {} ({} pJ, {} pJ). {}",

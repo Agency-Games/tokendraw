@@ -49,7 +49,7 @@ enum Task {
         #[arg(long)]
         accessed: Date,
     },
-    /// Write data/energy/open-weight-sets.toml from the attention layouts in xtask/open-weight-sets.toml, and the frontier set's attention terms in data/energy/parameter-sets.toml from those sets
+    /// Write data/energy/open-weight-sets.toml from the attention layouts and weights in xtask/open-weight-sets.toml, and the frontier set's attention and memory terms in data/energy/parameter-sets.toml from those sets
     OpenWeightSets {
         /// The date the inputs were last reviewed, YYYY-MM-DD; the review date of every set
         #[arg(long)]
@@ -90,14 +90,14 @@ fn run_open_weight_sets(reviewed: Date) -> anyhow::Result<()> {
     let out = workspace.join("../data/energy/parameter-sets.toml");
     fs::write(&out, frontier).with_context(|| format!("cannot write {}", out.display()))?;
     eprintln!(
-        "wrote the frontier set's a_p, a_d and c0 to {}",
+        "wrote the frontier set's a_p, a_d, c0, a_m and l_m to {}",
         out.display()
     );
     for set in &sets {
         let v = &set.base;
         eprintln!(
-            "  {}: base a_p {:.4} uJ, a_d {:.4} uJ, b_in {:.4} J, b_out {:.4} J, c0 {:.4} mJ",
-            set.id, v.a_p, v.a_d, v.b_in, v.b_out, v.c0
+            "  {}: base a_p {:.4} uJ, a_d {:.4} uJ, b_in {:.4} J, b_out {:.4} J, c0 {:.4} mJ, a_m {:.4} uJ above {:.0} tokens",
+            set.id, v.a_p, v.a_d, v.b_in, v.b_out, v.c0, v.a_m, v.l_m
         );
     }
     Ok(())

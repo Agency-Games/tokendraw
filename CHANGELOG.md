@@ -6,8 +6,20 @@ and tokendraw follows Semantic Versioning (https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A memory term for long contexts. A long context holds key-value cache
+  in the accelerator's memory, so fewer sequences share each weight read.
+  Output tokens with a context above a model's `l_m` threshold cost `a_m`
+  more per token beyond it. Reports show the share as "holding the
+  context in memory". For `frontier` the term starts at about 14,000
+  tokens of context in the base case and about 247,000 in the low case.
+
 ### Changed
 
+- Data version 2026-12-15. Parameter sets gain `a_m` and `l_m`, and the
+  open-weight sets record the serving weight bytes and memory sizes they
+  come from. Earlier calls get the new term when you run a new report.
 - Data version 2026-12-14. Estimates for `gpt-6.3-astra` now use its
   list price for the energy of the model's weights. This also applies
   to earlier calls when you run a new report.

@@ -237,6 +237,8 @@ fn priced_set(
         b_in_j_per_token: factor(calibration.anchor_in_j),
         b_out_j_per_token: factor(calibration.anchor_out_j),
         c0_mj_per_cached_token: base.c0_mj_per_cached_token.clone(),
+        a_m_uj_per_pair: base.a_m_uj_per_pair.clone(),
+        l_m_tokens: base.l_m_tokens.clone(),
         idle: base.idle.clone(),
     }
 }

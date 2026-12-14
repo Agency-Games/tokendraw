@@ -22,8 +22,8 @@ Coverage        status   location
 
 Emissions, g CO2e     base case   low to high case   bounds
   anthropic               0.132   0.033 to 0.93      0.0017 to 6.3
-  litellm (unknown)      0.0459   0.0020 to 0.18     0.00038 to 0.99
-  nebius                 0.0225   0.011 to 0.042     0.0052 to 0.69
+  litellm (unknown)      0.0459   0.0020 to 0.18     0.00038 to 1.0
+  nebius                 0.0225   0.011 to 0.042     0.0052 to 0.70
   openai                   2.97   0.89 to 19         0.037 to 140
 
   total                    3.17   0.94 to 20         0.045 to 150

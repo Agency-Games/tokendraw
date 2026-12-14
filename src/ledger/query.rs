@@ -1,3 +1,6 @@
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+
 use jiff::Timestamp;
 use serde::Serialize;
 
@@ -101,6 +104,11 @@ pub struct Usage {
     /// The same calls without their fixed context; zero without
     /// [`Split::fixed`].
     pub without_fixed: WithoutFixed,
+    /// Per band, the sum over calls of
+    /// `n_out * max(0, L + n_new + n_out / 2 - l_m)`, pairs of an output
+    /// token and a token before it beyond the threshold `l_m` that
+    /// [`Split::memory`] gives the model; zero for a model it does not name.
+    pub memory_pairs: [f64; 5],
 }
 
 /// Calls without their fixed context, as the `fixed` view of the schema
@@ -113,16 +121,19 @@ pub struct WithoutFixed {
     pub new_input: Tokens,
     pub prefill_pairs: f64,
     pub decode_pairs: f64,
+    pub memory_pairs: [f64; 5],
 }
 
 /// How [`Ledger::usage`] splits the calls besides client, provider, model
 /// and role; the default splits them no further.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Split {
     /// A threshold of cache-read tokens, as [`Usage::cached_above`].
     pub cached_above: Option<u64>,
     /// Whether to fill [`Usage::without_fixed`].
     pub fixed: bool,
+    /// By model name, the five thresholds of [`Usage::memory_pairs`].
+    pub memory: BTreeMap<String, [f64; 5]>,
 }
 
 /// The calls of one session in one working directory over a time range.
@@ -254,6 +265,19 @@ impl Ledger {
         rows.collect()
     }
 
+    /// Every model name the ledger records, for [`Split::memory`].
+    pub fn models(&self) -> Result<Vec<String>, Error> {
+        self.query_models().map_err(|error| self.database(error))
+    }
+
+    fn query_models(&self) -> rusqlite::Result<Vec<String>> {
+        let mut statement = self
+            .conn
+            .prepare("SELECT DISTINCT model FROM calls ORDER BY model")?;
+        let rows = statement.query_map([], |row| row.get(0))?;
+        rows.collect()
+    }
+
     pub fn providers(
         &self,
         since: Option<Timestamp>,
@@ -314,10 +338,11 @@ impl Ledger {
             selection.from()
         };
         let mut statement = self.conn.prepare(&format!(
-            "SELECT {}, {USAGE_SUMS}, {}
+            "SELECT {}, {USAGE_SUMS}, {}, {}
              FROM {from} GROUP BY {USAGE_GROUPS} ORDER BY {USAGE_GROUPS}",
             usage_groups(split),
             fixed_sums(split),
+            memory_sums(split),
         ))?;
         let rows = statement.query_map(selection.params(), |row| usage(row, 0))?;
         rows.collect()
@@ -340,7 +365,7 @@ impl Ledger {
         split: &Split,
     ) -> rusqlite::Result<Vec<ProjectUsage>> {
         let mut statement = self.conn.prepare(&format!(
-            "SELECT project, resolution, {}, {USAGE_SUMS}, {}
+            "SELECT project, resolution, {}, {USAGE_SUMS}, {}, {}
              FROM {} JOIN attribution
                  ON a_client = client AND a_session = session_id AND a_cwd IS cwd
              WHERE timestamp_ms >= ?1 AND timestamp_ms < ?2
@@ -348,6 +373,7 @@ impl Ledger {
              ORDER BY project, resolution, {USAGE_GROUPS}",
             usage_groups(split),
             fixed_sums(split),
+            memory_sums(split),
             if split.fixed { "fixed" } else { "estimated" },
         ))?;
         let rows = statement.query_map(selection.params(), |row| {
@@ -458,8 +484,45 @@ fn fixed_sums(split: &Split) -> &'static str {
     }
 }
 
+/// The sums of [`Usage::memory_pairs`], then those of
+/// [`WithoutFixed::memory_pairs`], zero without [`Split::fixed`]. The
+/// thresholds are numbers and the model names quoted, so both are written
+/// into the query; a model without thresholds gets NULL, which `total`
+/// skips.
+fn memory_sums(split: &Split) -> String {
+    let sums = |cache_read: &str, new_input: &str| -> Vec<String> {
+        (0..5)
+            .map(|band| {
+                if split.memory.is_empty() {
+                    return "0.0".to_owned();
+                }
+                let mut threshold = String::from("CASE model");
+                for (model, thresholds) in &split.memory {
+                    let _ = write!(
+                        threshold,
+                        " WHEN '{}' THEN {:?}",
+                        model.replace('\'', "''"),
+                        thresholds[band]
+                    );
+                }
+                threshold.push_str(" END");
+                format!(
+                    "total(n_out * max(0.0, {cache_read} + {new_input} + n_out / 2.0 - ({threshold})))"
+                )
+            })
+            .collect()
+    };
+    let mut columns = sums("n_cache_read", "(n_uncached_input + cache_write)");
+    if split.fixed {
+        columns.extend(sums("r_cache_read", "r_new_input"));
+    } else {
+        columns.extend(std::iter::repeat_n("0.0".to_owned(), 5));
+    }
+    columns.join(", ")
+}
+
 /// A [`Usage`] from a row holding the columns of [`USAGE_GROUPS`] from
-/// column `first`, then [`USAGE_SUMS`] and [`fixed_sums`].
+/// column `first`, then [`USAGE_SUMS`], [`fixed_sums`] and [`memory_sums`].
 fn usage(row: &rusqlite::Row, first: usize) -> rusqlite::Result<Usage> {
     Ok(Usage {
         client: row.get(first)?,
@@ -481,8 +544,20 @@ fn usage(row: &rusqlite::Row, first: usize) -> rusqlite::Result<Usage> {
             new_input: Tokens(row.get(first + 15)?),
             prefill_pairs: row.get(first + 16)?,
             decode_pairs: row.get(first + 17)?,
+            memory_pairs: bands(row, first + 23)?,
         },
+        memory_pairs: bands(row, first + 18)?,
     })
+}
+
+fn bands(row: &rusqlite::Row, first: usize) -> rusqlite::Result<[f64; 5]> {
+    Ok([
+        row.get(first)?,
+        row.get(first + 1)?,
+        row.get(first + 2)?,
+        row.get(first + 3)?,
+        row.get(first + 4)?,
+    ])
 }
 
 /// The calls a scoped query reads. An unresolved directory is named by its
