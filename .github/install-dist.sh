@@ -27,7 +27,9 @@ else
 fi
 mkdir -p "$HOME/.cargo/bin"
 if [[ $archive == *.zip ]]; then
-    unzip -o "$archive" dist.exe -d "$HOME/.cargo/bin"
+    # Git Bash's tar reads no zip files; the one Windows ships does.
+    "$SYSTEMROOT/System32/tar.exe" -xf "$archive" dist.exe
+    mv dist.exe "$HOME/.cargo/bin/"
 else
     tar -xJf "$archive" -C "$HOME/.cargo/bin" --strip-components=1 "$stem/dist"
 fi
