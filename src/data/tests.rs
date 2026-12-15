@@ -409,6 +409,31 @@ fn two_models_with_the_same_pattern_are_refused() {
     let mut shipped = Shipped::new();
     shipped.energy.push_str(&model("again", "claude-*"));
     assert!(problem(shipped.load(&[])).contains("the same pattern as model"));
+    let mine = model("mine", "my-model") + &model("mine-too", "my-model");
+    assert!(
+        problem(Shipped::new().load(&[("mine.toml", &mine)])).contains("the same pattern as model")
+    );
+}
+
+#[test]
+fn a_users_record_for_a_model_wins_over_a_shipped_one() -> Result<(), Error> {
+    // One id sorts before the shipped record's and one after it.
+    for id in ["a-mine", "z-mine"] {
+        for pattern in ["claude-opus-5", "claude-opus-5*"] {
+            let data = Shipped::new().load(&[("mine.toml", &model(id, pattern))])?;
+            assert_eq!(
+                data.model("claude-opus-5").map(|model| model.id.as_str()),
+                Some(id),
+                "{pattern}"
+            );
+        }
+    }
+    let data = Shipped::new().load(&[("mine.toml", &model("mine", "claude-opus-*"))])?;
+    assert_eq!(
+        data.model("claude-opus-5").map(|model| model.id.as_str()),
+        Some("exact")
+    );
+    Ok(())
 }
 
 #[test]

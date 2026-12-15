@@ -31,6 +31,18 @@ and tokendraw follows Semantic Versioning (https://semver.org/).
   list price for the energy of the model's weights. This also applies
   to earlier calls when you run a new report.
 
+Together, on one user's Claude Code and Codex logs for November 1 to
+December 14, 2026, these changes raise the estimated electricity's base
+case 2.1 times, the low case 1.4 times and the high case 1.9 times over
+0.4.1.
+
+### Fixed
+
+- Your own model record in a data override, with the pattern `name` or
+  `name*`, now wins over a shipped record for `name`. Before, when a
+  release shipped a model you had already added under another id,
+  tokendraw refused to run or used the shipped record for `name`.
+
 ## [0.4.1] - 2026-12-08
 
 ### Fixed

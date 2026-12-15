@@ -155,7 +155,7 @@ pub(super) fn read_dir(dir: &Path) -> Result<Vec<(String, String)>, Error> {
 
 pub(super) struct Origin {
     file: String,
-    shipped: bool,
+    pub(super) shipped: bool,
 }
 
 /// The `usize` indexes the record's [`Origin`].

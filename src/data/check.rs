@@ -288,11 +288,11 @@ fn check_models(merged: &Merged, origins: &[Origin]) -> Result<(), Error> {
                 ),
             ));
         }
-        if let Some((other, _)) = merged
-            .models
-            .iter()
-            .find(|(other, (record, _))| *other < id && record.pattern == model.pattern)
-        {
+        if let Some((other, _)) = merged.models.iter().find(|(other, (record, source))| {
+            *other < id
+                && record.pattern == model.pattern
+                && origins[*source].shipped == origin.shipped
+        }) {
             return Err(invalid(
                 origin,
                 format!("{what} has the same pattern as model {other}"),

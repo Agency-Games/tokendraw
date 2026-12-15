@@ -175,18 +175,25 @@ impl Data {
         })
     }
 
-    /// An exact pattern wins over any prefix, a longer prefix over a
-    /// shorter one.
+    /// An exact pattern wins over any prefix and a longer prefix over a
+    /// shorter one, but between `name` and `name*` the user's record wins
+    /// over a shipped one, so shipping a model keeps a record the user
+    /// already has for it.
     pub fn model(&self, name: &str) -> Option<&Model> {
         self.models
             .values()
-            .filter_map(|model| match model.pattern.strip_suffix('*') {
-                None if model.pattern == name => Some((usize::MAX, model)),
-                Some(prefix) if name.starts_with(prefix) => Some((prefix.len(), model)),
-                _ => None,
+            .filter(|model| match model.pattern.strip_suffix('*') {
+                None => model.pattern == name,
+                Some(prefix) => name.starts_with(prefix),
             })
-            .max_by_key(|(length, _)| *length)
-            .map(|(_, model)| model)
+            .max_by_key(|model| {
+                let prefix = model.pattern.strip_suffix('*');
+                (
+                    prefix.unwrap_or(&model.pattern).len(),
+                    self.is_overridden(Kind::Model, &model.id),
+                    prefix.is_none(),
+                )
+            })
     }
 
     pub fn parameter_set(&self, name: &str) -> Match<'_, ParameterSet> {

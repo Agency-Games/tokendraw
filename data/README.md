@@ -100,8 +100,10 @@ file.
 ## Models
 
 A model's `pattern` is an exact model name or a prefix followed by `*`; an
-exact match wins, then the longest prefix. A model that no pattern matches
-uses the `frontier` parameter set and is reported as unmatched.
+exact match wins, then the longest prefix. Where your `name` or `name*`
+and a shipped `name` or `name*` both match, yours wins. A model that no
+pattern matches uses the `frontier` parameter set and is reported as
+unmatched.
 
 A record with a prefix pattern and no price says what it covers:
 `family = true` for a family of models such as `gpt-*`, or `family =
