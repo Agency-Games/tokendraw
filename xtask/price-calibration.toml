@@ -6,7 +6,7 @@
 # does not define are defined in data/data.toml.
 
 id = "open-weight-hosts"
-description = "Weight energy per USD that hosts of open-weight models sell, from their prices on OpenRouter"
+description = "Weight energy per USD at open hosts' prices on OpenRouter. Markup is the lab price divided by the host price at equal serving cost."
 
 # The reference call: new input and output tokens, no cache, below every
 # long-context price tier.
@@ -32,28 +32,28 @@ sources = ["mlenergy-v3"]
 basis = "High: H100 or H800, as DeepSeek's fleet. Base: B200, 35 percent less energy per token in the ML.ENERGY Leaderboard v3.0. Low: GB200-class with FP4 experts, an assumption below B200."
 
 [markup]
-lower_bound = 1
-low_case = 1.351
-base_case = 1.825
-high_case = 2.465
+lower_bound = 0.5
+low_case = 0.707
+base_case = 1
+high_case = 1.825
 upper_bound = 3.33
 label = "D"
 sources = ["margin-anthropic", "margin-openai"]
-basis = "How far a closed lab's list price sits above the price hosts of open-weight models charge for the same serving cost. Neither the labs nor the hosts publish it. Lower bound: lab and hosts at the same margin. Upper bound: a lab at OpenAI's reported compute margin of 70 percent, 1 / (1 - 0.70) = 3.33 times compute cost, with hosts at cost; Anthropic's reported 40 percent gross margin gives at least 1.67. Both are leaked figures that neither company confirmed. Base case: the geometric mean of 1 and 3.33. Low and high case: the geometric means of each bound and the base case, 1.351 and 2.465, so that neither case is a bound."
+basis = "Lab list price divided by the open hosts' price for the same serving cost. Base 1 assumes parity. Below 1 allows a relative subsidy, above 1 a premium. Neither company's figures give this ratio for a model. For scale, assume hosts charge cost at the bounds. Anthropic's 2024 revenue over cost of revenue was 386 / 752 million USD, about 0.5. This includes subscriptions and some overhead. OpenAI's reported 70 percent compute margin for paying users in October 2025 gives 1 / (1 - 0.70), about 3.33. Low and high cases are geometric midpoints between parity and each bound, rounded to three decimals."
 
 [sources.margin-anthropic]
-title = "Anthropic projected a 40 percent gross margin for 2025 on products sold to enterprises and developers (relaying The Information)"
-url = "https://www.itiger.com/news/1154519858"
-publisher = "Deep News"
-published = "2026-01-22"
-accessed = 2026-10-07
+title = "Form S-1/A, consolidated statements of operations and functional expenses, including cost of revenue"
+url = "https://www.sec.gov/Archives/edgar/data/2130357/000162828026068676/anthropicpbc-sx1ax1.htm"
+publisher = "Anthropic, filed with the US Securities and Exchange Commission"
+published = "2026-11-02"
+accessed = 2026-12-15
 
 [sources.margin-openai]
 title = "OpenAI's compute margin reached 70 percent in October 2025 (relaying The Information)"
 url = "https://fortune.com/2025/12/21/openai-compute-margins-revenue-chatgpt-earnings-sam-altman/"
 publisher = "Fortune"
 published = "2025-12-21"
-accessed = 2026-10-07
+accessed = 2026-12-15
 
 # Each model: its OpenRouter slugs and active parameters in billions, in
 # prefill and decode where the model card gives both.
@@ -190,3 +190,148 @@ title = "XiaomiMiMo/MiMo-V2.6-Flash-RL model card, commit 5711b268169967567844e1
 url = "https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Flash-RL"
 publisher = "Xiaomi, on Hugging Face"
 accessed = 2026-10-07
+
+
+# Additional price observations. ML.ENERGY lists activated parameter
+# counts rounded to billions. FP8 variants use the same active count.
+
+[sources.mlenergy-lm-arena-chat]
+title = "ML.ENERGY Leaderboard v3.0, lm-arena-chat, activated_params_billions by model"
+url = "https://raw.githubusercontent.com/ml-energy/leaderboard/2bdd0070186956688e1f842dc28077980fe64013/public/data/tasks/lm-arena-chat.json"
+publisher = "ML.ENERGY"
+accessed = 2026-12-15
+sha256 = "24e25d46cdd6a9d9d58f8de63928d6f42601f9966d22e4d7a478e5f11f89a7ec"
+
+[[model]]
+id = "qwen3-14b"
+openrouter_slugs = ["qwen/qwen3-14b"]
+price_only = true
+active_b = 14
+sources = ["mlenergy-lm-arena-chat"]
+basis = "ML.ENERGY, Qwen/Qwen3-14B."
+
+[[model]]
+id = "qwen3-32b"
+openrouter_slugs = ["qwen/qwen3-32b"]
+price_only = true
+active_b = 32
+sources = ["mlenergy-lm-arena-chat"]
+basis = "ML.ENERGY, Qwen/Qwen3-32B."
+
+[[model]]
+id = "qwen3-30b-a3b-instruct-2507"
+openrouter_slugs = ["qwen/qwen3-30b-a3b-instruct-2507"]
+price_only = true
+active_b = 3
+sources = ["mlenergy-lm-arena-chat"]
+basis = "ML.ENERGY, Qwen/Qwen3-30B-A3B-Instruct-2507."
+
+[[model]]
+id = "qwen3-235b-a22b-2507"
+openrouter_slugs = ["qwen/qwen3-235b-a22b-2507"]
+price_only = true
+active_b = 22
+sources = ["mlenergy-lm-arena-chat"]
+basis = "ML.ENERGY, Qwen/Qwen3-235B-A22B-Instruct-2507."
+
+[[model]]
+id = "deepseek-chat-v3.1"
+openrouter_slugs = ["deepseek/deepseek-chat-v3.1"]
+price_only = true
+active_b = 37
+sources = ["mlenergy-lm-arena-chat"]
+basis = "ML.ENERGY, deepseek-ai/DeepSeek-V3.1."
+
+[[model]]
+id = "gemma-3-12b-it"
+openrouter_slugs = ["google/gemma-3-12b-it"]
+price_only = true
+active_b = 12
+sources = ["mlenergy-lm-arena-chat"]
+basis = "ML.ENERGY, google/gemma-3-12b-it."
+
+[[model]]
+id = "gemma-3-27b-it"
+openrouter_slugs = ["google/gemma-3-27b-it"]
+price_only = true
+active_b = 27
+sources = ["mlenergy-lm-arena-chat"]
+basis = "ML.ENERGY, google/gemma-3-27b-it."
+
+[[model]]
+id = "llama-3.1-8b-instruct"
+openrouter_slugs = ["meta-llama/llama-3.1-8b-instruct"]
+price_only = true
+active_b = 8
+sources = ["mlenergy-lm-arena-chat"]
+basis = "ML.ENERGY, meta-llama/Llama-3.1-8B-Instruct."
+
+[[model]]
+id = "llama-3.1-70b-instruct"
+openrouter_slugs = ["meta-llama/llama-3.1-70b-instruct"]
+price_only = true
+active_b = 70
+sources = ["mlenergy-lm-arena-chat"]
+basis = "ML.ENERGY, meta-llama/Llama-3.1-70B-Instruct."
+
+[[model]]
+id = "llama-4-maverick"
+openrouter_slugs = ["meta-llama/llama-4-maverick"]
+price_only = true
+active_b = 17
+sources = ["mlenergy-lm-arena-chat"]
+basis = "ML.ENERGY, meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8."
+
+[[model]]
+id = "llama-4-scout"
+openrouter_slugs = ["meta-llama/llama-4-scout"]
+price_only = true
+active_b = 17
+sources = ["mlenergy-lm-arena-chat"]
+basis = "ML.ENERGY, meta-llama/Llama-4-Scout-17B-16E-Instruct."
+
+[sources.mlenergy-gpqa]
+title = "ML.ENERGY Leaderboard v3.0, gpqa, activated_params_billions by model"
+url = "https://raw.githubusercontent.com/ml-energy/leaderboard/2bdd0070186956688e1f842dc28077980fe64013/public/data/tasks/gpqa.json"
+publisher = "ML.ENERGY"
+accessed = 2026-12-15
+sha256 = "792582efd1473e9cbc41200deac4d420a106c9207c68928cc7e712e3b55132dc"
+
+[[model]]
+id = "deepseek-r1-0528"
+openrouter_slugs = ["deepseek/deepseek-r1-0528"]
+price_only = true
+active_b = 37
+sources = ["mlenergy-gpqa"]
+basis = "ML.ENERGY, deepseek-ai/DeepSeek-R1-0528."
+
+[[model]]
+id = "gpt-oss-20b"
+openrouter_slugs = ["openai/gpt-oss-20b"]
+price_only = true
+active_b = 4
+sources = ["mlenergy-gpqa"]
+basis = "ML.ENERGY, openai/gpt-oss-20b."
+
+[sources.mlenergy-sourcegraph-fim]
+title = "ML.ENERGY Leaderboard v3.0, sourcegraph-fim, activated_params_billions by model"
+url = "https://raw.githubusercontent.com/ml-energy/leaderboard/2bdd0070186956688e1f842dc28077980fe64013/public/data/tasks/sourcegraph-fim.json"
+publisher = "ML.ENERGY"
+accessed = 2026-12-15
+sha256 = "e74db077b9cdff916d9a60f482dc5cc1d0be220fc701c7ce0d6408c6c6cf7034"
+
+[[model]]
+id = "qwen3-coder-30b-a3b-instruct"
+openrouter_slugs = ["qwen/qwen3-coder-30b-a3b-instruct"]
+price_only = true
+active_b = 3
+sources = ["mlenergy-sourcegraph-fim"]
+basis = "ML.ENERGY, Qwen/Qwen3-Coder-30B-A3B-Instruct."
+
+[[model]]
+id = "qwen3-coder"
+openrouter_slugs = ["qwen/qwen3-coder"]
+price_only = true
+active_b = 35
+sources = ["mlenergy-sourcegraph-fim"]
+basis = "ML.ENERGY, Qwen/Qwen3-Coder-480B-A35B-Instruct."

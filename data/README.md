@@ -69,7 +69,7 @@ adds the model and its parameter set, with a complete file.
 
 `tokendraw data` shows the result and names every override with its
 file's SHA-256. `report --json` names the data version: the date of the
-last change to the shipped data, a SHA-256 of the shipped files and the
+last change to the shipped data (with a suffix for same-day changes), a SHA-256 of the shipped files and the
 SHA-256 of each of your files. `report --verbose` shows the date, the
 first 12 characters of the shipped files' hash and your files.
 
@@ -270,18 +270,34 @@ data loads, so overriding a price, the calibration or the base set changes
 every set derived from it. Parameter set and price ids may hold only
 ASCII letters, digits, `.`, `-` and `_`.
 
-The calibration, `wh_per_usd`, is the weight energy at load that a dollar
-buys at the hosts of ten open-weight models listed on OpenRouter: for
-every host and model, the reference call's weight energy from the model's
-active parameters over its price there. `markup` is how far a closed
-lab's price may sit above those hosts' for the same serving cost, which no
-lab or host publishes: from 1, the same margin, to 3.33, a lab at a
-reported 70 percent compute margin with hosts at cost. The base case is
-their geometric mean, 1.825, and the low and high case are the geometric
-means of the base case and each bound, 1.351 and 2.465. Both bands are
-wide, so a priced model's weight terms span a wider ratio from lower to
-upper bound than `frontier`'s; what prices add is the difference between
-models.
+The calibration, `wh_per_usd`, estimates the weight energy a dollar
+buys at open-weight hosts. Each host and model counts once, at the
+median of that host's endpoint prices for the reference call. The
+numerator is weight energy at load estimated from active parameters.
+The base case is the median across 167 such pairs on OpenRouter, 38.7
+Wh per USD on the assumed B200 hardware. The calculation and sources
+are in [the calibration](energy/price-calibration.toml).
+
+The 25 models include older, smaller and dense models alongside recent
+large mixture-of-experts models. This lets both groups inform the
+estimate while giving more weight to widely hosted models. We do not
+know which group has prices more like a closed model's. Models marked
+`price_only` in the calibration inputs supply prices and active counts
+without changing the attention and memory estimates.
+
+`markup` divides the lab's list price by what open hosts would charge
+for the same serving cost. The base case assumes parity. A positive
+value below 1 means a relative subsidy and increases the energy
+estimate. A value above 1 means a premium and lowers it. Relative
+subsidy need not mean a loss if hosts also make a margin.
+
+The bounds of 0.5 and 3.33 use Anthropic's revenue relative to cost of
+revenue in 2024 and OpenAI's reported compute margin for paying users
+in October 2025 as examples of scale, assuming hosts charge cost.
+These figures mix products. Neither identifies a particular model's
+API margin. The low and high cases are geometric midpoints between
+parity and each bound. Both the markup and the host calibration are
+defaults (D), with no known probabilities.
 
 The calibration can be rerun but not reproduced exactly: OpenRouter's
 terms keep its prices out of this repository, and its endpoints list only
@@ -292,6 +308,7 @@ SHA-256 of each file used are in `energy/price-calibration.toml`.
 
 - Change a value together with its sources, `basis` and `reviewed` date in
   one commit, and set `id` in `data.toml` to the date of the change.
+  Append `.2` for the second change on a date, `.3` for the third and so on.
 - Review every record within the review interval in `data.toml`, and every
   price within `price_review_interval_days`, since labs change prices
   within weeks; `tokendraw data` lists the records that are overdue.

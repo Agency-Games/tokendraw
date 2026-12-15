@@ -17,6 +17,13 @@ and tokendraw follows Semantic Versioning (https://semver.org/).
 
 ### Changed
 
+- Data version 2026-12-15.2. For closed models with list prices, the
+  base case assumes equal prices for equal serving cost at labs and
+  open hosts. The range allows both subsidies and premiums. With
+  refreshed prices for 25 open models, base weight energy rises about
+  2.3 times (38.7 versus 30.5 / 1.825 Wh per USD). This also applies
+  to earlier calls when you run a new report.
+
 - Data version 2026-12-15. Parameter sets gain `a_m` and `l_m`, and the
   open-weight sets record the serving weight bytes and memory sizes they
   come from. Earlier calls get the new term when you run a new report.

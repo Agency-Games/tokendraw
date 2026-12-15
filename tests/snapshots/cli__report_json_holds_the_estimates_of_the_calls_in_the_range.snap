@@ -10,8 +10,8 @@ expression: without_platform(&stdout(&output))?
     "arch": "<arch>"
   },
   "data_version": {
-    "id": "2026-12-15",
-    "shipped_sha256": "c8f071e77977baaf6277a08e68f546c8d44cae1e1bb522ef4fce3e28f8ef192d",
+    "id": "2026-12-15.2",
+    "shipped_sha256": "41b50b827f992abe0977433f77269fe96df18e748b52fae09fa12c386ab50d6e",
     "overrides": []
   },
   "period": {
@@ -224,11 +224,11 @@ expression: without_platform(&stdout(&output))?
       "basis": "energy model per call, parameter sets frontier, frontier@claude-opus-5-5, frontier@gpt-6-astra, frontier@gpt-6-luna, frontier@gpt-6-sol, kimi-k3: node energy times idle times the provider's PUE; cache residency R not included",
       "activity_quality": "P",
       "factor_quality": "D",
-      "lower_bound": 1.531362643255934,
-      "low_case": 3.048838437388318,
-      "base_case": 8.233005888881797,
-      "high_case": 35.743006951315884,
-      "upper_bound": 212.96887458249338
+      "lower_bound": 1.7564837354987592,
+      "low_case": 4.162593200424391,
+      "base_case": 18.243287168058938,
+      "high_case": 86.90628217153505,
+      "upper_bound": 608.5222098829137
     },
     {
       "layer": "L1",
@@ -237,11 +237,11 @@ expression: without_platform(&stdout(&output))?
       "basis": "IT energy times (PUE - 1); anthropic: anthropic, 1.09/1.09/1.115/1.14/1.56; litellm: unknown, 1.09/1.09/1.56/1.56/1.56; nebius: nebius, 1.09/1.09/1.56/1.56/1.56; openai: openai, 1.09/1.12/1.17/1.22/1.56",
       "activity_quality": "P",
       "factor_quality": "D",
-      "lower_bound": 0.12644278705782952,
-      "low_case": 0.31832291297881093,
-      "base_case": 1.2913075071566935,
-      "high_case": 6.5457839148908965,
-      "upper_bound": 76.45036523474121
+      "lower_bound": 0.14503076715127378,
+      "low_case": 0.4365056172912085,
+      "base_case": 2.7284410100716125,
+      "high_case": 15.653211805531699,
+      "upper_bound": 218.44387021437925
     },
     {
       "layer": "L1",
@@ -250,11 +250,11 @@ expression: without_platform(&stdout(&output))?
       "basis": "location-based, region unknown; anthropic: anthropic default, g/kWh 27.756/267.563/400.65175/642.875/674.293; litellm: unknown default, g/kWh 21.429/57.242/388.307/642.875/1306.15; nebius: nebius default, g/kWh 27.756/57.242/57.242/57.242/674.293; openai: openai default, g/kWh 27.756/311.362/378.013/529.942/674.293; grid: Ember US Electricity Data (emissions intensity by state), Ember Yearly Electricity Data (emissions intensity by country), lifecycle, data years 2022 to 2025",
       "activity_quality": "P",
       "factor_quality": "D",
-      "lower_bound": 0.04239143800889847,
-      "low_case": 0.8879792644066998,
-      "base_case": 2.9958344392894802,
-      "high_case": 18.785894526126892,
-      "upper_bound": 144.0921575097196
+      "lower_bound": 0.04863989904519031,
+      "low_case": 1.23271377239013,
+      "base_case": 6.789168308388897,
+      "high_case": 46.13258305404198,
+      "upper_bound": 410.81100262944585
     }
   ],
   "sums": [],
@@ -264,25 +264,25 @@ expression: without_platform(&stdout(&output))?
       "record": "anthropic",
       "calls": 4,
       "energy_wh": {
-        "lower_bound": 0.057176268926131,
-        "low_case": 0.11845514615593755,
-        "base_case": 0.3137078288262466,
-        "high_case": 1.3797303927355433,
-        "upper_bound": 8.922003074316251
+        "lower_bound": 0.06686894864070654,
+        "low_case": 0.16517773217405612,
+        "base_case": 0.7252770150147843,
+        "high_case": 3.4439643293323803,
+        "upper_bound": 25.952711973700914
       },
       "energy_facility_wh": {
-        "lower_bound": 0.00472097633335027,
-        "low_case": 0.009780700141315952,
-        "base_case": 0.032355515977594944,
-        "high_case": 0.16944057454647013,
-        "upper_bound": 3.2027703343699363
+        "lower_bound": 0.005521289337306048,
+        "low_case": 0.013638528344646846,
+        "base_case": 0.07480435580869971,
+        "high_case": 0.42294298781274825,
+        "upper_bound": 9.316358144405456
       },
       "emissions_g": {
-        "lower_bound": 0.001586984520313692,
-        "low_case": 0.03169421427092112,
-        "base_case": 0.12568759060793616,
-        "high_case": 0.8869941762298625,
-        "upper_bound": 6.0160442189899275
+        "lower_bound": 0.0018560145384714506,
+        "low_case": 0.044195449553686976,
+        "base_case": 0.2905835053004496,
+        "high_case": 2.214038568219554,
+        "upper_bound": 17.49973201488271
       },
       "energy_quality": "D",
       "emissions_quality": "D",
@@ -399,25 +399,25 @@ expression: without_platform(&stdout(&output))?
       "record": "openai",
       "calls": 6,
       "energy_wh": {
-        "lower_bound": 1.2712302908643671,
-        "low_case": 2.7095232558596516,
-        "base_case": 7.412525422175141,
-        "high_case": 33.357452645525214,
-        "upper_bound": 202.2514474538768
+        "lower_bound": 1.4866587033926169,
+        "low_case": 3.776555432877607,
+        "base_case": 17.01123751516375,
+        "high_case": 82.45649392914757,
+        "upper_bound": 580.7740738549123
       },
       "energy_facility_wh": {
-        "lower_bound": 0.1049639689704524,
-        "low_case": 0.29030606312782015,
-        "base_case": 1.0770336083502337,
-        "high_case": 6.015278345914383,
-        "upper_bound": 72.60308370139168
+        "lower_bound": 0.12275163605994092,
+        "low_case": 0.4046309392368868,
+        "base_case": 2.4717182714340478,
+        "high_case": 14.869203823288906,
+        "upper_bound": 208.48300087099418
       },
       "emissions_g": {
-        "lower_bound": 0.03528426795323138,
-        "low_case": 0.843642579990973,
-        "base_case": 2.8020309724126915,
-        "high_case": 17.677515169874926,
-        "upper_bound": 136.37673525801696
+        "lower_bound": 0.04126369897136546,
+        "low_case": 1.1758758526916375,
+        "base_case": 6.430468926819595,
+        "high_case": 43.69715930580033,
+        "upper_bound": 391.61189258185044
       },
       "energy_quality": "D",
       "emissions_quality": "D",
@@ -494,17 +494,17 @@ expression: without_platform(&stdout(&output))?
     "directories": 2,
     "calls_without_directory": 0,
     "emissions_g": {
-      "lower_bound": 0.04239143800889847,
-      "low_case": 0.8879792644066998,
-      "base_case": 2.9958344392894802,
-      "high_case": 18.785894526126892,
-      "upper_bound": 144.0921575097196
+      "lower_bound": 0.04863989904519031,
+      "low_case": 1.23271377239013,
+      "base_case": 6.789168308388897,
+      "high_case": 46.13258305404198,
+      "upper_bound": 410.81100262944585
     }
   },
   "breakdown": [
     {
       "name": "context_terms",
-      "share_of_base_case": 0.013998040438959981,
+      "share_of_base_case": 0.006317170162652494,
       "signal": "model terms a_p, a_d, c0"
     },
     {
@@ -521,18 +521,18 @@ expression: without_platform(&stdout(&output))?
     {
       "name": "client",
       "shares_of_base_case": {
-        "claude-code": 0.038103680850015066,
-        "codex": 0.9003425385842772,
-        "pi": 0.06155378056570764
+        "claude-code": 0.03975582954614822,
+        "codex": 0.9324655890385638,
+        "pi": 0.027778581415288266
       },
       "signal": "client of each call"
     },
     {
       "name": "role",
       "shares_of_base_case": {
-        "headless": 0.09876823683018832,
-        "interactive": 0.8874911556991756,
-        "subagent": 0.013740607470635982
+        "headless": 0.10124854179241935,
+        "interactive": 0.8848898058520774,
+        "subagent": 0.0138616523555034
       },
       "signal": "role of each call"
     }
@@ -543,7 +543,7 @@ expression: without_platform(&stdout(&output))?
       "facts": {
         "calls": 13,
         "mean_fixed_tokens": 5378,
-        "share_of_base_case": 0.7931524454542906
+        "share_of_base_case": 0.7957322153348738
       },
       "actions": {
         "claude-code": [
@@ -569,8 +569,8 @@ expression: without_platform(&stdout(&output))?
       "code": "model-choice",
       "facts": {
         "calls": 4,
-        "calls_share_of_base_case": 0.11111580602017213,
-        "share_of_base_case": 0.1027890836727096,
+        "calls_share_of_base_case": 0.11414170720403388,
+        "share_of_base_case": 0.10736714990495534,
         "roles": [
           "subagent",
           "headless"

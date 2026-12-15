@@ -2,12 +2,12 @@
 source: tests/cli.rs
 expression: without_stale(&stdout(&output))
 ---
-data 2026-12-15, shipped sha256 c8f071e77977baaf6277a08e68f546c8d44cae1e1bb522ef4fce3e28f8ef192d
+data 2026-12-15.2, shipped sha256 41b50b827f992abe0977433f77269fe96df18e748b52fae09fa12c386ab50d6e
 shipped files, sha256
-  data/data.toml                      0337f6060936176f6a5f388351a4037324d737083d1ddf2ba51f123b76647083
+  data/data.toml                      c3e3b338ab84e6d1ff9204529546cb0f502c764bf54b30083366bcaf50ce3381
   data/energy/parameter-sets.toml     34e7b1986b0e848e35f71dca4bdc393fac5a196c2526a7dc1fed3272cf302e8a
   data/energy/open-weight-sets.toml   ff58dc62e23397956624693dfc4b520350e3acb5b47dcf372ef66cc08b5fb514
-  data/energy/price-calibration.toml  2d15a1ac59eb51e70f88335074ff340f577031a7ab2bfb508542784e034d715a
+  data/energy/price-calibration.toml  0fa06b04b0dd640c8d8e56993cdeb5918286bcd5b2f6a03b94c1cad437070b4d
   data/energy/prices.toml             1b58f67747fc05da4c8f619454d0bdd0c0fb9682eb0c2dd9a323838cfa57e803
   data/energy/models.toml             72deda2a7ea4b66c3f7b57794e30d8695fbd5c6b3c8c8dee78b79a28abd7de6f
   data/providers.toml                 eeaabbb01f5db1fa15f24f60ef46dbc91655fe1aab6ba4729c3f48cd41134cf9
@@ -140,10 +140,10 @@ parameter set qwen3.8-2.4t-a95b, reviewed 2026-12-15
   a_m, uJ per pair    14.98 / 14.98 / 23.89 / 50.43 / 50.43  D
   l_m, tokens         4,815 / 4,815 / 4,164 / 0 / 0  D
 
-price calibration open-weight-hosts, reviewed 2026-10-08
-  Weight energy per USD that hosts of open-weight models sell, from their prices on OpenRouter
-  Wh per USD          11.65 / 17.87 / 30.53 / 80.58 / 200.3  D
-  markup              1 / 1.351 / 1.825 / 2.465 / 3.33  D
+price calibration open-weight-hosts, reviewed 2026-12-15
+  Weight energy per USD at open hosts' prices on OpenRouter. Markup is the lab price divided by the host price at equal serving cost.
+  Wh per USD          13.63 / 18.45 / 38.71 / 105.4 / 291.8  D
+  markup              0.5 / 0.707 / 1 / 1.825 / 3.33  D
 
 prices: input / output USD per million tokens, label; above a prompt of N tokens
   claude-fable-5-1            10 / 50  C
@@ -173,31 +173,31 @@ prices: input / output USD per million tokens, label; above a prompt of N tokens
   gpt-6.3-astra               8 / 40  C; above 272,000: 16 / 60
 
 parameter sets from prices: b_in / b_out base case, J per token; the other values as their base set
-  frontier@claude-fable-5-1                   1.15 / 1.91  D
-  frontier@claude-fable-5-2                   0.923 / 1.53  D
-  frontier@claude-haiku-4-5-20251001          0.115 / 0.191  D
-  frontier@claude-haiku-5-5                   0.0115 / 0.0191  D
-  frontier@claude-opus-4-7                    0.577 / 0.953  D
-  frontier@claude-opus-4-8                    0.577 / 0.953  D
-  frontier@claude-opus-5                      0.577 / 0.953  D
-  frontier@claude-opus-5-5                    0.462 / 0.763  D
-  frontier@claude-sonnet-5                    0.231 / 0.381  D
-  frontier@claude-sonnet-5-5                  0.231 / 0.381  D
-  frontier@gemini-2.5-pro                     0.206 / 0.340  D
-  frontier@gemini-3.1-pro-preview             0.264 / 0.436  D
-  frontier@gemini-3.8-flash                   0.0866 / 0.143  D
-  frontier@gpt-5.3-codex                      0.289 / 0.477  D
-  frontier@gpt-5.5                            0.659 / 1.09  D
-  frontier@gpt-5.6-luna                       0.0264 / 0.0436  D
-  frontier@gpt-5.6-sol                        0.462 / 0.763  D
-  frontier@gpt-5.6-terra                      0.264 / 0.436  D
-  frontier@gpt-6-astra                        1.15 / 1.91  D
-  frontier@gpt-6-luna                         0.0115 / 0.0191  D
-  frontier@gpt-6-sol                          0.231 / 0.381  D
-  frontier@gpt-6.1-sol                        0.231 / 0.381  D
-  frontier@gpt-6.2-astra                      0.923 / 1.53  D
-  frontier@gpt-6.2-sol                        0.231 / 0.381  D
-  frontier@gpt-6.3-astra                      0.923 / 1.53  D
+  frontier@claude-fable-5-1                   2.67 / 4.41  D
+  frontier@claude-fable-5-2                   2.14 / 3.53  D
+  frontier@claude-haiku-4-5-20251001          0.267 / 0.441  D
+  frontier@claude-haiku-5-5                   0.0267 / 0.0441  D
+  frontier@claude-opus-4-7                    1.34 / 2.21  D
+  frontier@claude-opus-4-8                    1.34 / 2.21  D
+  frontier@claude-opus-5                      1.34 / 2.21  D
+  frontier@claude-opus-5-5                    1.07 / 1.77  D
+  frontier@claude-sonnet-5                    0.534 / 0.883  D
+  frontier@claude-sonnet-5-5                  0.534 / 0.883  D
+  frontier@gemini-2.5-pro                     0.477 / 0.788  D
+  frontier@gemini-3.1-pro-preview             0.611 / 1.01  D
+  frontier@gemini-3.8-flash                   0.200 / 0.331  D
+  frontier@gpt-5.3-codex                      0.668 / 1.10  D
+  frontier@gpt-5.5                            1.53 / 2.52  D
+  frontier@gpt-5.6-luna                       0.0611 / 0.101  D
+  frontier@gpt-5.6-sol                        1.07 / 1.77  D
+  frontier@gpt-5.6-terra                      0.611 / 1.01  D
+  frontier@gpt-6-astra                        2.67 / 4.41  D
+  frontier@gpt-6-luna                         0.0267 / 0.0441  D
+  frontier@gpt-6-sol                          0.534 / 0.883  D
+  frontier@gpt-6.1-sol                        0.534 / 0.883  D
+  frontier@gpt-6.2-astra                      2.14 / 3.53  D
+  frontier@gpt-6.2-sol                        0.534 / 0.883  D
+  frontier@gpt-6.3-astra                      2.14 / 3.53  D
 
 models: pattern, parameter set, price, weights, label
   claude-*                           frontier                -                          closed  C

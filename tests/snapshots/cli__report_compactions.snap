@@ -1,6 +1,5 @@
 ---
 source: tests/cli.rs
-assertion_line: 1511
 expression: stdout(&output)
 ---
 tokendraw report, all calls
@@ -21,14 +20,14 @@ Coverage        status      location
   pi            not found   ~/logs/pi/sessions
 
 Emissions, g CO2e   base case   low to high case   bounds
-  openai                 36.0   10 to 220          0.42 to 1,700
+  openai                 79.2   14 to 530          0.49 to 4,700
 
-  total                  36.0   10 to 220          0.42 to 1,700
+  total                  79.2   14 to 530          0.49 to 4,700
 
 These are cases, not confidence intervals: see `tokendraw report --help`.
 
 Projects, g CO2e   calls   base case   low to high case   bounds
-  unresolved          34        36.0   10 to 220          0.42 to 1,700
+  unresolved          34        79.2   14 to 530          0.49 to 4,700
 
 These are cases, not confidence intervals: see `tokendraw report --help`.
 
@@ -36,7 +35,7 @@ These are cases, not confidence intervals: see `tokendraw report --help`.
 list them with the labels that would assign them.
 
 Where the energy goes (base case)
-  rereading the context               9%
+  rereading the context               4%
   holding the context in memory       <1%
   calls above 200,000 cached tokens   0%
 
@@ -54,7 +53,7 @@ fixed-context
 model-choice
   Subagents and headless runs on models pricier than gpt-6-luna (codex) used
   100% of the energy. On those models, the same tokens would have made the
-  total 90% lower.
+  total 95% lower.
   What you can do:
     codex:
       agents.default_subagent_model = "gpt-6-luna" in config.toml

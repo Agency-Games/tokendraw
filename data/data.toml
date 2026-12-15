@@ -5,8 +5,8 @@
 # model, C company-published and not verified, I independent research, D
 # tool default with a range, S spend-based.
 
-# The date of the last change to any shipped data file.
-id = "2026-12-15"
+# The date of the last change to any shipped data file, with a suffix for same-day updates.
+id = "2026-12-15.2"
 
 # Values last reviewed longer ago than this are flagged as stale.
 review_interval_days = 90
