@@ -612,9 +612,10 @@ fn write_prices(out: &mut impl Write, data: &Data) -> io::Result<()> {
         )?;
         writeln!(
             out,
-            "  {:<20}{}",
-            "markup",
-            factor_values(&calibration.markup)
+            "  {:<20}{}  {:?}",
+            "divide by markup",
+            five(&calibration.markup_by_energy_case()),
+            calibration.markup.label
         )?;
     }
     if !data.prices.is_empty() {

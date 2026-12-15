@@ -143,7 +143,7 @@ parameter set qwen3.8-2.4t-a95b, reviewed 2026-12-15
 price calibration open-weight-hosts, reviewed 2026-12-15
   Weight energy per USD at open hosts' prices on OpenRouter. Markup is the lab price divided by the host price at equal serving cost.
   Wh per USD          13.63 / 18.45 / 38.71 / 105.4 / 291.8  D
-  markup              0.5 / 0.707 / 1 / 1.825 / 3.33  D
+  divide by markup    3.33 / 1.825 / 1 / 0.707 / 0.5  D
 
 prices: input / output USD per million tokens, label; above a prompt of N tokens
   claude-fable-5-1            10 / 50  C

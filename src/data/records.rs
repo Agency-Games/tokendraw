@@ -251,6 +251,20 @@ pub struct PriceCalibration {
     pub markup: Factor,
 }
 
+impl PriceCalibration {
+    /// A larger divisor gives less weight energy at the same list price.
+    pub(crate) fn markup_by_energy_case(&self) -> Five<f64> {
+        let markup = self.markup.five();
+        Five {
+            lower_bound: markup.upper_bound,
+            low_case: markup.high_case,
+            base_case: markup.base_case,
+            high_case: markup.low_case,
+            upper_bound: markup.lower_bound,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Sites {
     List(Vec<String>),

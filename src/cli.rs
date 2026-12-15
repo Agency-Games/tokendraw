@@ -226,9 +226,8 @@ serving hardware, training and water are not estimated yet and do not
 appear in the output.
 
 Model providers do not disclose per-token energy, attention design or
-serving hardware, so every figure is given in three cases. Each case
-computes the calls with every value in the data at the same point of its
-range. They are scenarios, not a mean with confidence intervals:
+serving hardware, so every figure is given in three cases. These are
+scenarios, not confidence intervals:
 
   base case          for a closed model, each attention term at the median
                      of the documented large open-weight models, and
@@ -238,11 +237,17 @@ range. They are scenarios, not a mean with confidence intervals:
                      prices; for an open-weight model with a published
                      configuration, that model on B200 accelerators
   low to high case   the spread across documented architectures, hardware
-                     and, for priced models, host prices and markups; for an
+                     and, for priced models, host prices and margins; for an
                      open-weight model with a published configuration,
                      hardware alone; it also spans the provider's idle
                      capacity, PUE and sites
   bounds             what the providers' non-disclosure leaves open
+
+For a model with a list price, the default base case assumes the lab
+and open hosts charge the same for the same serving cost. The low
+energy case assumes a lab premium and the high case a relative subsidy.
+A lower lab price relative to hosts means more weight energy per dollar.
+`tokendraw data` shows the markup divisors in energy order.
 
 A total's cases are the sums of its providers' cases.
 

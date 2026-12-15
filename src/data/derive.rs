@@ -180,20 +180,10 @@ fn priced_set(
         calibration.chat_output_tokens as f64,
     );
     let chat_usd = reference_call_usd(price, calibration);
-    let markup = calibration.markup.five();
-    let reversed = Five {
-        lower_bound: markup.upper_bound,
-        low_case: markup.high_case,
-        base_case: markup.base_case,
-        high_case: markup.low_case,
-        upper_bound: markup.lower_bound,
-    };
-    let joules = calibration
-        .wh_per_usd
-        .five()
-        .zip(&reversed, |wh_per_usd, markup| {
-            chat_usd * wh_per_usd / markup * 3600.0
-        });
+    let joules = calibration.wh_per_usd.five().zip(
+        &calibration.markup_by_energy_case(),
+        |wh_per_usd, markup| chat_usd * wh_per_usd / markup * 3600.0,
+    );
     let anchor = chat_in * calibration.anchor_in_j + chat_out * calibration.anchor_out_j;
     let mut sources = Vec::new();
     for source in price

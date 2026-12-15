@@ -84,12 +84,13 @@ verified, `I` independent research, `D` the tool's default with a range.
 never enter an estimate. A report labels each estimate with the weakest
 label among the records it uses.
 
-A parameter or a PUE has five values, lowest first: `lower_bound`,
+A parameter or a PUE has five values in energy case order: `lower_bound`,
 `low_case`, `base_case`, `high_case`, `upper_bound`. The bounds are what
 non-disclosure leaves open; the low and high case are the spread across
-documented designs and hardware. A report computes each case with every
-value at the same point, so its figures are cases, not confidence
-intervals.
+documented designs and hardware. Reports give cases, not confidence intervals.
+For markup the low energy case takes the high value
+and vice versa. `tokendraw data` prints the markup divisors in energy
+order. TOML and JSON keep markup in ascending order.
 
 A source (`[sources.<id>]`) has a `title`, `publisher` and `accessed`
 date, and where they exist a `url`, a `published` date (a year, month or
@@ -188,8 +189,8 @@ reviewed = 2026-10-15
 
 ## Open-weight models
 
-A model whose weights and configuration are published has its own
-parameter set in `energy/open-weight-sets.toml`, derived from the attention
+A model with a published layout in `xtask/open-weight-sets.toml` has
+its own parameter set in `energy/open-weight-sets.toml`, derived from the attention
 layout in `xtask/open-weight-sets.toml` and its active parameters.
 Attention that grows with every earlier token (full attention, compressed
 attention without a top-k cap, lightning indexers) sets `a_p` and `a_d`;
@@ -297,7 +298,11 @@ in October 2025 as examples of scale, assuming hosts charge cost.
 These figures mix products. Neither identifies a particular model's
 API margin. The low and high cases are geometric midpoints between
 parity and each bound. Both the markup and the host calibration are
-defaults (D), with no known probabilities.
+defaults (D), with no known probabilities. At the highest list prices
+the high case combines a large amount of work per dollar with a lab
+discount. This can imply much more work than any model in the sample
+does. A price may also reflect speed or quality, so the estimate does
+not tell you the model's size.
 
 The calibration can be rerun but not reproduced exactly: OpenRouter's
 terms keep its prices out of this repository, and its endpoints list only
