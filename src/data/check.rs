@@ -320,15 +320,20 @@ fn check_prices(merged: &Merged, origins: &[Origin]) -> Result<(), Error> {
         ] {
             check_positive(origin, &format!("{what}, {name}"), value)?;
         }
-        for (name, factor, minimum) in [
-            ("wh_per_usd", &calibration.wh_per_usd, 0.0),
-            ("markup", &calibration.markup, 1.0),
+        for (name, factor) in [
+            ("wh_per_usd", &calibration.wh_per_usd),
+            ("markup", &calibration.markup),
         ] {
             let what = format!("{what}, {name}");
             check_sources(sources, origin, &what, &factor.sources)?;
             check_label(origin, &what, factor.label)?;
-            check_five(origin, &what, &factor.five(), minimum)?;
+            check_five(origin, &what, &factor.five(), 0.0)?;
         }
+        check_positive(
+            origin,
+            &format!("{what}, markup lower_bound"),
+            calibration.markup.lower_bound,
+        )?;
     }
     for (id, (price, origin)) in &merged.prices {
         let origin = &origins[*origin];

@@ -134,7 +134,7 @@ fn priced_model(id: &str, pattern: &str, price: &str) -> String {
 
 /// A calibration, a price with one tier and a model that names it.
 fn priced() -> String {
-    calibration("hosts", "10 20 30 40 50", "1 1 2 4 4")
+    calibration("hosts", "10 20 30 40 50", "0.5 0.8 2 4 4")
         + &price("p", 4.0, 20.0, &[(100, 8.0, 30.0)])
         + &priced_model("priced", "priced-model", "p")
 }
@@ -828,7 +828,7 @@ fn a_priced_model_gets_weight_terms_from_its_list_price() -> Result<(), Error> {
     // base case 0.014 x 30 / 2 x 3600 = 756 J, of which 0.23 / (1000 x 0.23
     // + 500 x 0.38) = 0.23 / 420 per new input token and 0.38 / 420 per
     // output token. The low values divide by the high markup, 4, and the
-    // high values by the low one, 1: 126 J and 2520 J.
+    // upper bound by the lower markup, 0.5: 126 J and 5040 J.
     let b_in = set.b_in_j_per_token.five();
     let b_out = set.b_out_j_per_token.five();
     assert!(close(b_in.base_case, 756.0 * 0.23 / 420.0));
@@ -838,8 +838,11 @@ fn a_priced_model_gets_weight_terms_from_its_list_price() -> Result<(), Error> {
         b_in.low_case,
         0.014 * 20.0 / 4.0 * 3600.0 * 0.23 / 420.0
     ));
-    assert!(close(b_in.high_case, 0.014 * 40.0 * 3600.0 * 0.23 / 420.0));
-    assert!(close(b_out.upper_bound, 2520.0 * 0.38 / 420.0));
+    assert!(close(
+        b_in.high_case,
+        0.014 * 40.0 / 0.8 * 3600.0 * 0.23 / 420.0
+    ));
+    assert!(close(b_out.upper_bound, 5040.0 * 0.38 / 420.0));
     // Attention, reload and idle are the base set's.
     let frontier = &data.parameter_sets[FALLBACK_PARAMETER_SET];
     assert_eq!(set.a_p_uj_per_pair.five(), frontier.a_p_uj_per_pair.five());
@@ -912,8 +915,12 @@ fn invalid_prices_and_calibrations_are_refused() {
             "price p, tier above 100, output_usd_per_mtok is -1",
         ),
         (
-            calibration("hosts", "10 20 30 40 50", "0.5 1 2 4 4"),
-            "price calibration hosts, markup has the value 0.5",
+            calibration("hosts", "10 20 30 40 50", "0 1 2 4 4"),
+            "price calibration hosts, markup lower_bound is 0",
+        ),
+        (
+            calibration("hosts", "10 20 30 40 50", "-1 1 2 4 4"),
+            "price calibration hosts, markup has the value -1",
         ),
         (
             calibration("hosts", "10 20 30 40 50", "1 1 2 4 4").replacen(

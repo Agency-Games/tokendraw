@@ -229,7 +229,7 @@ pub struct PriceTier {
 
 /// How a list price converts to weight energy: the weight energy per USD
 /// that hosts of open-weight models sell for a reference call, divided by
-/// how far a closed lab's price sits above theirs.
+/// the ratio of the lab's price to theirs.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct PriceCalibration {
@@ -247,7 +247,7 @@ pub struct PriceCalibration {
     /// Node weight energy at load per USD of the reference call's price.
     pub wh_per_usd: Factor,
     /// A closed lab's price over the hosts' price for the same serving
-    /// cost, at least 1.
+    /// cost. Below 1 the lab charges less.
     pub markup: Factor,
 }
 

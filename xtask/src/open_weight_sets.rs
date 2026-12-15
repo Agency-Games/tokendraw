@@ -562,7 +562,7 @@ pub fn compute(input: &Input, weights: &price_calibration::Input) -> anyhow::Res
         }
     }
     for listed in &weights.model {
-        if !seen.contains(listed.id.as_str()) {
+        if !listed.price_only && !seen.contains(listed.id.as_str()) {
             bail!(
                 "model {} of `xtask/price-calibration.toml` has no attention layout in `xtask/open-weight-sets.toml`",
                 listed.id
@@ -589,7 +589,7 @@ pub fn compute(input: &Input, weights: &price_calibration::Input) -> anyhow::Res
             let active = weights
                 .model
                 .iter()
-                .find(|listed| listed.id == model.id)
+                .find(|listed| !listed.price_only && listed.id == model.id)
                 .with_context(|| {
                     format!(
                         "model {} has no active parameters in `xtask/price-calibration.toml`",
@@ -683,7 +683,7 @@ impl Common<'_> {
             .weights
             .model
             .iter()
-            .find(|listed| listed.id == model.id)
+            .find(|listed| !listed.price_only && listed.id == model.id)
             .context("a set without active parameters")?;
         let attention: Vec<String> = model.sources.iter().chain(&hw.sources).cloned().collect();
         let mut both = attention.clone();

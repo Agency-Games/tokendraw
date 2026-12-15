@@ -58,6 +58,9 @@ pub(crate) struct Hardware {
 pub(crate) struct OpenModel {
     pub(crate) id: String,
     openrouter_slugs: Vec<String>,
+    /// A price observation without a published parameter set in tokendraw.
+    #[serde(default)]
+    pub(crate) price_only: bool,
     pub(crate) active_b: f64,
     pub(crate) active_prefill_b: Option<f64>,
     pub(crate) sources: Vec<String>,

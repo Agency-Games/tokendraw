@@ -1,6 +1,6 @@
 # The inputs of `cargo xtask open-weight-sets`: the attention layout of
-# each open-weight model in price-calibration.toml, read from its published
-# configuration, and the energy of attention work on three serving
+# models in price-calibration.toml other than those marked price_only,
+# from their configurations, and the energy of attention on three serving
 # scenarios. Active parameters, the weight energy anchor and the hardware
 # weight factors come from price-calibration.toml. The command writes
 # data/energy/open-weight-sets.toml. Source ids that this file does not
