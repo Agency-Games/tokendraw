@@ -274,9 +274,10 @@ Rereading the context is the terms of the energy model that grow with the
 context each call reads: attention (a_p and a_d) and cache reload (c0), as
 the data's README describes them. Holding the context in memory is the
 decode work a long context displaces when accelerator memory limits how
-many requests share a step (a_m), shown when the data has that term. The other lines are the calls with more
-cache-read tokens than the long-context threshold in tokendraw data, and
-the clients and roles (interactive, subagent or headless) of the calls.
+many requests share a step (a_m), shown when the base case has any. The
+other lines are the calls with more cache-read tokens than the
+long-context threshold in tokendraw data, and the clients and roles
+(interactive, subagent or headless) of the calls.
 --json names the signal each share comes from.
 
 Then come the findings with at least 10% of the energy by default, each

@@ -11,19 +11,27 @@ and tokendraw follows Semantic Versioning (https://semver.org/).
 - A memory term for long contexts. A long context holds key-value cache
   in the accelerator's memory, so fewer sequences share each weight read.
   Output tokens with a context above a model's `l_m` threshold cost `a_m`
-  more per token beyond it. Reports show the share as "holding the
-  context in memory". For `frontier` the term starts at about 14,000
-  tokens of context in the base case and about 247,000 in the low case.
+  more per token beyond it. A report shows the share, when there is any,
+  as "holding the context in memory"; in `report --json` it is
+  `memory_terms` in `breakdown`. For `frontier` the term starts at about
+  14,000 tokens of context in the base case and about 247,000 in the low
+  case.
+- `docs/local-models.md` shows how to measure a model you run yourself
+  and describe it in a data override, with a complete example.
 
 ### Changed
 
+- Breaking: `gpt-6.3-astra` has a shipped record, so a model record of
+  yours with its own id and a shorter prefix, such as `gpt-6*`, no longer
+  covers it. To keep your estimate for it, add a record with the pattern
+  `gpt-6.3-astra` and your parameter set.
 - Data version 2026-12-15.2. For closed models with list prices, the
   base case assumes equal prices for equal serving cost at labs and
   open hosts. The range allows both subsidies and premiums. With
   refreshed prices for 25 open models, base weight energy rises about
   2.3 times (38.7 versus 30.5 / 1.825 Wh per USD). This also applies
-  to earlier calls when you run a new report.
-
+  to earlier calls when you run a new report. `tokendraw data` prints
+  the markup divisors from the lowest to the highest energy.
 - Data version 2026-12-15. Parameter sets gain `a_m` and `l_m`, and the
   open-weight sets record the serving weight bytes and memory sizes they
   come from. Earlier calls get the new term when you run a new report.
@@ -32,7 +40,7 @@ and tokendraw follows Semantic Versioning (https://semver.org/).
   to earlier calls when you run a new report.
 
 Together, on one user's Claude Code and Codex logs for November 1 to
-December 14, 2026, these changes raise the estimated electricity's base
+December 13, 2026, these changes raise the estimated electricity's base
 case 2.1 times, the low case 1.4 times and the high case 1.9 times over
 0.4.1.
 

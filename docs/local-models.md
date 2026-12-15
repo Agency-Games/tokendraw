@@ -25,9 +25,10 @@ Not checked: Ollama and LM Studio. Claude Code pointed at a local server
 logs its provider as `anthropic`, so tokendraw would use Anthropic's data
 for those calls.
 
-A provider or model without a record of its own uses the `unknown`
-provider and the `frontier` parameter set, which describe a data centre,
-and the report names them as unmatched.
+A provider that no record names uses the `unknown` provider, and a model
+that no record matches uses the `frontier` parameter set. Both describe a
+data centre, and the report names them as unmatched. A model that only a
+family record such as `gpt-*` matches uses that record's set.
 
 ## The override
 
@@ -84,9 +85,12 @@ processed fresh. A prompt test is a block of back-to-back prompts filling
 at least 5 s.
 [local-models/analyze.py](local-models/analyze.py) integrates the power
 over each test, interpolated at its start and end, takes the median of
-the 5, and fits the parameters:
+the 5, and fits the parameters. On Linux with `llama-server`, `curl` and
+`python3`, give your model file, its name and a text file of at least
+100,000 tokens:
 
 ```
+cd docs/local-models
 sh run.sh Qwen3.5-9B-Q4_K_M.gguf qwen3.5-9b corpus.txt my-measurement
 python3 -I analyze.py my-measurement
 ```

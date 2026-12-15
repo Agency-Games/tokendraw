@@ -116,8 +116,9 @@ tokendraw report --json --redact
 and paste the output into a new issue in this repository with the
 "Setup report" form. It shows the other agents' logs tokendraw found, the
 models and providers it has no data for, and the versions of tokendraw and
-your agents, without paths, project names or anything from your
-conversations. Read it before you post it: issues are public.
+your agents. It leaves out your directories, project names and
+conversations, but shows the model and provider names as your agents log
+them. Read it before you post it: issues are public.
 
 ## Privacy
 
